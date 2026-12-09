@@ -26,7 +26,7 @@ export default function DashboardLayout() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-sm text-slate-600">Loading workspace...</div>
+        <div className="text-sm font-medium text-slate-600">Loading workspace...</div>
       </div>
     );
   }
@@ -39,10 +39,10 @@ export default function DashboardLayout() {
     { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, exact: true },
     { label: 'Discover Events', to: '/events', icon: Compass },
     { label: 'Hackathons', to: '/events?category=hackathons', icon: Calendar },
-    { label: 'Conferences & Workshops', to: '/events?category=technology-conferences', icon: Calendar },
+    { label: 'Conferences', to: '/events?category=technology-conferences', icon: Calendar },
     { label: 'My Budget', to: '/dashboard/budget', icon: Bookmark },
-    { label: 'Applications & Bookings', to: '/dashboard/bookings', icon: Ticket },
-    { label: 'Upload an Event', to: '/dashboard/submit', icon: PlusCircle },
+    { label: 'Bookings & Apps', to: '/dashboard/bookings', icon: Ticket },
+    { label: 'Submit Event', to: '/dashboard/submit', icon: PlusCircle },
     { label: 'My Activity', to: '/dashboard/activity', icon: Activity },
     { label: 'My Profile', to: '/dashboard/profile', icon: User },
     { label: 'Settings', to: '/dashboard/settings', icon: Settings },
@@ -68,8 +68,8 @@ export default function DashboardLayout() {
             onClick={onItemClick}
             className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
               active
-                ? 'bg-blue-50 text-blue-700 font-semibold'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-blue-600 text-white font-semibold'
+                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
             }`}
           >
             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -82,10 +82,10 @@ export default function DashboardLayout() {
         <Link
           to="/admin"
           onClick={onItemClick}
-          className="flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-lg text-slate-900 bg-slate-100 hover:bg-slate-200 mt-3"
+          className="flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-lg text-white bg-slate-900 border border-slate-800 hover:border-blue-500 mt-4"
         >
-          <Shield className="w-4 h-4 shrink-0 text-blue-600" aria-hidden="true" />
-          <span>Admin Dashboard</span>
+          <Shield className="w-4 h-4 shrink-0 text-blue-400" aria-hidden="true" />
+          <span>Admin Console</span>
         </Link>
       )}
     </nav>
@@ -93,13 +93,13 @@ export default function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-white border-r border-slate-200 shrink-0">
-        <div className="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
-          <Link to="/" className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect width="24" height="24" rx="6" fill="#0F172A" />
-              <path d="M7 7V17M12 7L17 17M17 7V17" stroke="#3B82F6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Desktop Architectural Dark Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-slate-950 text-white border-r border-slate-800 shrink-0">
+        <div className="h-16 px-5 border-b border-slate-800 flex items-center justify-between">
+          <Link to="/" className="font-display text-lg font-bold text-white flex items-center gap-2.5">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect width="24" height="24" rx="6" fill="#1E293B" />
+              <path d="M7 7V17M11.5 7L17 17M17 7V17" stroke="#3B82F6" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>InTech</span>
           </Link>
@@ -107,49 +107,53 @@ export default function DashboardLayout() {
 
         <div className="flex-1 overflow-y-auto p-4">{renderLinks()}</div>
 
-        <div className="p-4 border-t border-slate-200 space-y-3">
+        <div className="p-4 border-t border-slate-800 space-y-3">
           <div className="text-xs">
-            <div className="font-semibold text-slate-900 truncate">
+            <div className="font-semibold text-white truncate">
               {profile?.display_name || user?.email}
             </div>
-            <div className="text-slate-500 truncate">{user?.email}</div>
+            <div className="text-slate-400 truncate">{user?.email}</div>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-200 border border-slate-800 rounded-lg hover:bg-slate-900 transition-colors"
           >
-            <LogOut className="w-4 h-4" />
-            <span>Logout</span>
+            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
       {/* Mobile Header */}
-      <div className="lg:hidden bg-white border-b border-slate-200 px-4 h-14 flex items-center justify-between sticky top-0 z-30">
-        <Link to="/" className="font-display text-lg font-bold text-slate-900">
-          InTech
+      <div className="lg:hidden bg-slate-950 text-white border-b border-slate-800 px-4 h-14 flex items-center justify-between sticky top-0 z-30">
+        <Link to="/" className="font-display text-lg font-bold text-white flex items-center gap-2">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect width="24" height="24" rx="6" fill="#1E293B" />
+            <path d="M7 7V17M11.5 7L17 17M17 7V17" stroke="#3B82F6" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>InTech</span>
         </Link>
         <button
           type="button"
           onClick={() => setMobileMenuOpen((v) => !v)}
           aria-label="Toggle workspace menu"
-          className="p-2 rounded-lg text-slate-700 hover:bg-slate-100"
+          className="p-2 rounded-lg text-slate-300 hover:bg-slate-900"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-slate-200 p-4 space-y-3">
+        <div className="lg:hidden bg-slate-950 text-white border-b border-slate-800 p-4 space-y-3">
           {renderLinks(() => setMobileMenuOpen(false))}
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-rose-700 border border-rose-200 rounded-lg"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-rose-300 border border-rose-900/60 rounded-lg hover:bg-rose-950/40"
           >
-            <LogOut className="w-4 h-4" />
-            <span>Logout</span>
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
           </button>
         </div>
       )}

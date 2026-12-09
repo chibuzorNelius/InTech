@@ -40,14 +40,13 @@ export default function ImageGallery({ images = [], title = 'Event' }) {
           type="button"
           onClick={() => setLightboxOpen(true)}
           aria-label="Open larger image preview"
-          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/85 text-white text-xs font-medium rounded-lg hover:bg-slate-900 transition-colors"
+          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-950/85 text-white text-xs font-medium rounded-lg hover:bg-slate-900 transition-colors"
         >
           <Maximize2 className="w-3.5 h-3.5" />
-          <span>Expand</span>
+          <span>Expand View</span>
         </button>
       </div>
 
-      {/* Only render thumbnails when multiple images exist */}
       {validImages.length > 1 && (
         <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
           {validImages.map((img, idx) => (
@@ -56,7 +55,9 @@ export default function ImageGallery({ images = [], title = 'Event' }) {
               type="button"
               onClick={() => setActiveIndex(idx)}
               className={`aspect-[4/3] rounded-lg overflow-hidden border transition-all ${
-                idx === activeIndex ? 'border-blue-600 ring-2 ring-blue-600/20' : 'border-slate-200 opacity-80 hover:opacity-100'
+                idx === activeIndex
+                  ? 'border-blue-600 ring-2 ring-blue-600/20 opacity-100'
+                  : 'border-slate-200 opacity-75 hover:opacity-100'
               }`}
             >
               <img
@@ -75,7 +76,7 @@ export default function ImageGallery({ images = [], title = 'Event' }) {
           role="dialog"
           aria-modal="true"
           aria-label={`${title} image preview`}
-          className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4"
           onClick={() => setLightboxOpen(false)}
         >
           <button

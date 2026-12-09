@@ -35,6 +35,17 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+// Ensure authenticated user has a public.profiles row (prevents FK 23503 on saved_events/bookings/submissions)
+app.post('/api/auth/ensure-profile', authenticateRequest, async (req, res) => {
+  const { data: fullProfile } = await req.supabaseAdmin
+    .from('profiles')
+    .select('*')
+    .eq('id', req.authUser.id)
+    .maybeSingle();
+
+  return res.json({ profile: fullProfile || req.userProfile });
+});
+
 // Simulated Checkout for InTech-Managed Events (authoritative server-side price & total computation)
 app.post('/api/bookings/checkout', authenticateRequest, async (req, res) => {
   try {

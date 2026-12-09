@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import EventCard from '../components/EventCard.jsx';
 
 const PAGE_SIZE = 9;
+const QUICK_HUBS = [
+  { label: 'All Hubs', value: '' },
+  { label: 'Lagos', value: 'Lagos' },
+  { label: 'Abuja', value: 'Abuja' },
+  { label: 'Nairobi', value: 'Nairobi' },
+  { label: 'Cape Town', value: 'Cape Town' },
+  { label: 'Kigali', value: 'Kigali' },
+];
 
 export default function EventsDiscoveryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -19,7 +27,7 @@ export default function EventsDiscoveryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
 
-  // Filters
+  // Filters synchronized with URL query params
   const [query, setQuery] = useState(searchParams.get('q') || '');
   const [categorySlug, setCategorySlug] = useState(searchParams.get('category') || '');
   const [format, setFormat] = useState(searchParams.get('format') || 'all');
@@ -30,6 +38,9 @@ export default function EventsDiscoveryPage() {
 
   useEffect(() => {
     setCategorySlug(searchParams.get('category') || '');
+    setQuery(searchParams.get('q') || '');
+    setLocationQuery(searchParams.get('loc') || '');
+    setFormat(searchParams.get('format') || 'all');
   }, [searchParams]);
 
   useEffect(() => {
@@ -134,6 +145,14 @@ export default function EventsDiscoveryPage() {
     fetchEvents(0, false);
   }, [fetchEvents]);
 
+  const selectCategory = (slug) => {
+    setCategorySlug(slug);
+    const next = new URLSearchParams(searchParams);
+    if (slug) next.set('category', slug);
+    else next.delete('category');
+    setSearchParams(next);
+  };
+
   const resetFilters = () => {
     setQuery('');
     setCategorySlug('');
@@ -148,196 +167,234 @@ export default function EventsDiscoveryPage() {
   const hasMore = events.length < totalCount;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="space-y-2">
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-          Discover Technology Opportunities
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
-          Search verified hackathons, conferences, developer meetups, workshops, and fellowships across
-          Nigeria, Africa, and global ecosystems.
-        </p>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search title, organizer, or keyword..."
-              aria-label="Search events"
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-            />
+    <div className="bg-slate-50 min-h-screen">
+      {/* Dark Editorial Directory Header */}
+      <section className="bg-slate-950 text-white border-b border-slate-800 py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold tracking-wider text-blue-400">
+              InTech Opportunity Directory
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+              Discover Technology Events &amp; Programs
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 max-w-2xl">
+              Filter live approved conferences, hackathons, developer meetups, workshops, and
+              funded fellowships across Africa and global tech ecosystems.
+            </p>
           </div>
 
-          <div className="md:col-span-3">
-            <input
-              type="text"
-              value={locationQuery}
-              onChange={(e) => setLocationQuery(e.target.value)}
-              placeholder="City or country (e.g. Lagos)"
-              aria-label="Filter by location"
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort events"
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+          {/* Interactive Track Switcher */}
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <button
+              type="button"
+              onClick={() => selectCategory('')}
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                categorySlug === ''
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-900 text-slate-300 border border-slate-800 hover:text-white'
+              }`}
             >
-              <option value="start_asc">Soonest Date</option>
-              <option value="deadline_asc">Approaching Deadline</option>
-              <option value="newest">Recently Added</option>
-            </select>
+              All Categories
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => selectCategory(c.slug)}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  categorySlug === c.slug
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-900 text-slate-300 border border-slate-800 hover:text-white'
+                }`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Search & Multi-Filter Toolbar */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-5 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search title, organizer, or keyword..."
+                aria-label="Search events"
+                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div className="md:col-span-3">
+              <input
+                type="text"
+                value={locationQuery}
+                onChange={(e) => setLocationQuery(e.target.value)}
+                placeholder="City or country (e.g. Lagos)"
+                aria-label="Filter by location"
+                className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort events"
+                className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="start_asc">Soonest Date</option>
+                <option value="deadline_asc">Approaching Deadline</option>
+                <option value="newest">Recently Added</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2 flex justify-end">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            </div>
           </div>
 
-          <div className="md:col-span-2 flex justify-end">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1">Format</label>
+              <select
+                value={format}
+                onChange={(e) => setFormat(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+              >
+                <option value="all">All Formats</option>
+                <option value="in_person">In-Person</option>
+                <option value="online">Online</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1">Timeframe</label>
+              <select
+                value={dateWindow}
+                onChange={(e) => setDateWindow(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+              >
+                <option value="upcoming">Upcoming Only</option>
+                <option value="30days">Next 30 Days</option>
+                <option value="90days">Next 90 Days</option>
+                <option value="all">All Dates</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1">Pricing</label>
+              <select
+                value={priceFilter}
+                onChange={(e) => setPriceFilter(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+              >
+                <option value="all">Any Pricing</option>
+                <option value="free">Free / Open Access</option>
+                <option value="paid">Paid / Ticketed</option>
+              </select>
+            </div>
+          </div>
+
+          {/* City Hub Quick Select */}
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+            <span className="text-xs font-medium text-slate-500 mr-1">Hubs:</span>
+            {QUICK_HUBS.map((hub) => (
+              <button
+                key={hub.label}
+                type="button"
+                onClick={() => setLocationQuery(hub.value)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                  locationQuery.toLowerCase() === hub.value.toLowerCase()
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {hub.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Results Meta */}
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5">
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="font-mono tabular-nums font-semibold text-slate-800">{totalCount}</span>{' '}
+            published opportunities matching your filters
+          </span>
+        </div>
+
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-96 bg-white border border-slate-200 rounded-xl animate-pulse" />
+            ))}
+          </div>
+        ) : events.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {events.map((ev) => (
+                <EventCard
+                  key={ev.id}
+                  event={ev}
+                  isSaved={savedEventIds.includes(ev.id)}
+                  onToggleSave={toggleSaveEvent}
+                />
+              ))}
+            </div>
+
+            {hasMore && (
+              <div className="flex justify-center pt-4">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => fetchEvents(page + 1, true)}
+                  className="px-6 py-2.5 text-sm font-semibold text-slate-900 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {loadingMore ? 'Loading more...' : 'Load More Opportunities'}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
+            <h3 className="font-display text-lg font-semibold text-slate-900">
+              No matching opportunities found
+            </h3>
+            <p className="text-sm text-slate-600 max-w-md mx-auto">
+              Try clearing one or more filters or switching hubs to explore all published listings.
+            </p>
             <button
               type="button"
               onClick={resetFilters}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              Clear Filters
             </button>
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
-          <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">Category</label>
-            <select
-              value={categorySlug}
-              onChange={(e) => {
-                setCategorySlug(e.target.value);
-                if (e.target.value) setSearchParams({ category: e.target.value });
-                else setSearchParams({});
-              }}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
-            >
-              <option value="">All Categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">Format</label>
-            <select
-              value={format}
-              onChange={(e) => setFormat(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
-            >
-              <option value="all">All Formats</option>
-              <option value="in_person">In-Person</option>
-              <option value="online">Online</option>
-              <option value="hybrid">Hybrid</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">Timeframe</label>
-            <select
-              value={dateWindow}
-              onChange={(e) => setDateWindow(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
-            >
-              <option value="upcoming">Upcoming Only</option>
-              <option value="30days">Next 30 Days</option>
-              <option value="90days">Next 90 Days</option>
-              <option value="all">All Dates</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">Pricing</label>
-            <select
-              value={priceFilter}
-              onChange={(e) => setPriceFilter(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
-            >
-              <option value="all">Any Pricing</option>
-              <option value="free">Free / Open Access</option>
-              <option value="paid">Paid / Ticketed</option>
-            </select>
-          </div>
-        </div>
+        )}
       </div>
-
-      {/* Results Count */}
-      <div className="flex items-center justify-between text-xs text-slate-500">
-        <span className="inline-flex items-center gap-1.5">
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span className="font-mono tabular-nums">{totalCount}</span> approved opportunities found
-        </span>
-      </div>
-
-      {error && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="h-96 bg-white border border-slate-200 rounded-xl animate-pulse" />
-          ))}
-        </div>
-      ) : events.length > 0 ? (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {events.map((ev) => (
-              <EventCard
-                key={ev.id}
-                event={ev}
-                isSaved={savedEventIds.includes(ev.id)}
-                onToggleSave={toggleSaveEvent}
-              />
-            ))}
-          </div>
-
-          {hasMore && (
-            <div className="flex justify-center pt-4">
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={() => fetchEvents(page + 1, true)}
-                className="px-6 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-60"
-              >
-                {loadingMore ? 'Loading more...' : 'Load More Opportunities'}
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-3">
-          <h3 className="font-display text-lg font-semibold text-slate-900">
-            No matching opportunities found
-          </h3>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
-            Try clearing one or more filters or switching the timeframe to explore all published
-            listings.
-          </p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
-          >
-            Clear Filters
-          </button>
-        </div>
-      )}
     </div>
   );
 }

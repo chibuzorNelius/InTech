@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
+import { apiRequest } from '../lib/api.js';
 import { clearGuestBudget, getGuestBudget } from '../lib/formatters.js';
 
 const AuthContext = createContext(null);
@@ -10,6 +11,74 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [savedEventIds, setSavedEventIds] = useState([]);
+  const [authError, setAuthError] = useState('');
+  const ensureProfileInFlight = useRef(null);
+
+  const ensureProfileExists = useCallback(async (authUser) => {
+    if (!supabase || !authUser?.id) return null;
+
+    if (ensureProfileInFlight.current) {
+      return ensureProfileInFlight.current;
+    }
+
+    const task = (async () => {
+      const { data: existing } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', authUser.id)
+        .maybeSingle();
+
+      if (existing) {
+        return existing;
+      }
+
+      try {
+        const res = await apiRequest('/api/auth/ensure-profile', { method: 'POST' });
+        if (res?.profile) {
+          return res.profile;
+        }
+      } catch {
+        // Fallback: direct client upsert when self-insert RLS policy is active
+        const rawName =
+          authUser.user_metadata?.display_name ||
+          (authUser.email ? authUser.email.split('@')[0] : '') ||
+          'InTech Member';
+        const displayName = String(rawName).trim() || 'InTech Member';
+        const baseSlug =
+          displayName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'member';
+        const username = `${baseSlug.slice(0, 32)}-${String(authUser.id).slice(0, 6)}`;
+
+        const { data: inserted } = await supabase
+          .from('profiles')
+          .upsert(
+            {
+              id: authUser.id,
+              display_name: displayName,
+              username,
+              role: 'user',
+              account_status: 'active',
+            },
+            { onConflict: 'id' }
+          )
+          .select('*')
+          .maybeSingle();
+
+        if (inserted) return inserted;
+      }
+
+      return null;
+    })();
+
+    ensureProfileInFlight.current = task;
+    try {
+      return await task;
+    } finally {
+      ensureProfileInFlight.current = null;
+    }
+  }, []);
 
   const mergeGuestBudgetIntoAccount = useCallback(async (userId) => {
     if (!supabase || !userId) return;
@@ -39,17 +108,20 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      await mergeGuestBudgetIntoAccount(authUser.id);
+      const resolvedProfile = await ensureProfileExists(authUser);
+      if (resolvedProfile) {
+        await mergeGuestBudgetIntoAccount(authUser.id);
+      }
 
-      const [{ data: profileData }, { data: savedData }] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle(),
-        supabase.from('saved_events').select('event_id').eq('user_id', authUser.id),
-      ]);
+      const { data: savedData } = await supabase
+        .from('saved_events')
+        .select('event_id')
+        .eq('user_id', authUser.id);
 
-      setProfile(profileData || null);
+      setProfile(resolvedProfile || null);
       setSavedEventIds((savedData || []).map((row) => row.event_id));
     },
-    [mergeGuestBudgetIntoAccount]
+    [ensureProfileExists, mergeGuestBudgetIntoAccount]
   );
 
   useEffect(() => {
@@ -133,6 +205,7 @@ export function AuthProvider({ children }) {
   };
 
   const toggleSaveEvent = async (eventId) => {
+    setAuthError('');
     if (!user || !supabase) {
       const current = getGuestBudget();
       const exists = current.some((i) => i.event_id === eventId);
@@ -144,26 +217,60 @@ export function AuthProvider({ children }) {
       return !exists;
     }
 
-    const isSaved = savedEventIds.includes(eventId);
-    if (isSaved) {
-      const { error } = await supabase
-        .from('saved_events')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('event_id', eventId);
-      if (error) throw error;
-      setSavedEventIds((prev) => prev.filter((id) => id !== eventId));
-      return false;
-    }
+    try {
+      const isSaved = savedEventIds.includes(eventId);
+      if (isSaved) {
+        const { error } = await supabase
+          .from('saved_events')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('event_id', eventId);
+        if (error) throw error;
+        setSavedEventIds((prev) => prev.filter((id) => id !== eventId));
+        return false;
+      }
 
-    const { error } = await supabase.from('saved_events').insert({
-      user_id: user.id,
-      event_id: eventId,
-      planning_status: 'interested',
-    });
-    if (error) throw error;
-    setSavedEventIds((prev) => [...prev, eventId]);
-    return true;
+      if (!profile) {
+        const ensured = await ensureProfileExists(user);
+        if (ensured) setProfile(ensured);
+      }
+
+      let { error } = await supabase
+        .from('saved_events')
+        .upsert(
+          {
+            user_id: user.id,
+            event_id: eventId,
+            planning_status: 'interested',
+          },
+          { onConflict: 'user_id,event_id' }
+        );
+
+      if (error && error.code === '23503') {
+        const ensured = await ensureProfileExists(user);
+        if (ensured) {
+          setProfile(ensured);
+          const retry = await supabase
+            .from('saved_events')
+            .upsert(
+              {
+                user_id: user.id,
+                event_id: eventId,
+                planning_status: 'interested',
+              },
+              { onConflict: 'user_id,event_id' }
+            );
+          error = retry.error;
+        }
+      }
+
+      if (error) throw error;
+      setSavedEventIds((prev) => (prev.includes(eventId) ? prev : [...prev, eventId]));
+      return true;
+    } catch (err) {
+      setAuthError(err?.message || 'Unable to update saved event right now.');
+      return savedEventIds.includes(eventId);
+    }
   };
 
   const value = {
@@ -171,6 +278,8 @@ export function AuthProvider({ children }) {
     user,
     profile,
     loading,
+    authError,
+    clearAuthError: () => setAuthError(''),
     isAuthenticated: Boolean(user),
     isAdmin: profile?.role === 'admin' && profile?.account_status === 'active',
     savedEventIds,
@@ -179,6 +288,7 @@ export function AuthProvider({ children }) {
     signOut,
     resetPassword,
     refreshProfile,
+    ensureProfile: () => ensureProfileExists(user),
     toggleSaveEvent,
   };
 
