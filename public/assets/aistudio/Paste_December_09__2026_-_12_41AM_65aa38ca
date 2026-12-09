@@ -1,0 +1,932 @@
+PROJECT ASSIGNMENT: InTech — Technology Events & Opportunities Platform
+
+1. Project Overview
+
+Build a complete, responsive, production-minded web application called InTech using React and JavaScript.
+
+InTech is a technology opportunity discovery and participation platform where users can discover real hackathons, technology conferences, workshops, startup events, coding competitions, tech challenges, and other relevant opportunities.
+
+The platform should allow users to discover opportunities, save them to a personal planning list, apply or register through the appropriate channels, submit their own events, manage their participation, and build a personal technology activity profile.
+
+This is not a static landing page or a UI-only assignment. It must be a functional application connected to a real backend, with working authentication, database operations, image uploads, role-based permissions, event moderation, booking records, and an administrative dashboard.
+
+Build the application, not just a plan or a collection of mockup screens.
+
+2. Technology Stack
+
+Use the following stack:
+
+- Frontend: React with Vite.
+- Language: JavaScript only. Do not use TypeScript or TSX.
+- Styling: Tailwind CSS, using a version compatible with the existing project. Small custom CSS additions are acceptable when necessary, but do not build the entire interface with traditional standalone CSS files.
+- Backend and database: The existing Supabase project.
+- Authentication: Supabase Auth, with email and password registration and login.
+- Database: Supabase PostgreSQL.
+- Image storage: Supabase Storage.
+- Deployment: Vercel.
+- Version control: GitHub, if the project is connected to it.
+
+Do not introduce Firebase as a second backend unless a genuine technical requirement makes it necessary. Supabase is the primary source of truth for application data.
+
+Use the existing repository, project configuration, and Supabase project if they already exist. Do not overwrite working code, recreate the project unnecessarily, or discard existing database structures.
+
+If a project already exists, inspect it before making changes.
+
+3. Product Vision and Design Direction
+
+InTech should feel like a modern technology discovery platform, not a generic event-booking template.
+
+The design should communicate discovery, opportunity, credibility, ambition, and participation in the technology ecosystem.
+
+Visual direction
+
+Create a clean, contemporary, professional interface with:
+
+- A refined off-white or light neutral background.
+- Deep navy or dark charcoal for text and structural elements.
+- A distinctive electric blue or indigo primary accent.
+- A restrained secondary accent for highlights, tags, and status indicators.
+- Strong event photography and editorial-style layouts.
+- Comfortable spacing, readable typography, subtle borders, and tasteful shadows.
+- Clear visual hierarchy and consistent component styling.
+- Responsive layouts for mobile, tablet, and desktop.
+
+Use the name InTech consistently throughout the interface. Create a simple, recognizable wordmark or logo treatment suitable for a technology platform.
+
+Avoid excessive gradients, excessive glassmorphism, too many colors, unnecessary animations, cluttered dashboards, and oversized cards that waste space.
+
+The experience should feel premium but remain accessible, fast, and easy for a student, developer, designer, founder, or technology enthusiast to navigate.
+
+Use consistent design tokens and reusable components.
+
+4. Public Landing Page
+
+Visitors must be able to explore the platform before signing up.
+
+Build a compelling landing page containing the following sections.
+
+A. Navigation
+
+Include:
+
+- InTech logo.
+- Discover Events.
+- Hackathons.
+- Conferences.
+- Workshops.
+- Opportunities.
+- About or How It Works.
+- Sign In.
+- Get Started.
+
+On smaller screens, use a functional mobile navigation menu.
+
+B. Hero section
+
+Create a visually strong hero section that communicates the platform's purpose.
+
+Suggested headline:
+
+"Discover What's Happening in Tech."
+
+Suggested supporting text:
+
+"Find hackathons, conferences, workshops, and opportunities. Plan your next move and build your journey in technology."
+
+Include a primary CTA to explore opportunities and a secondary CTA to create an account.
+
+Use a well-composed hero image or editorial collage featuring technology events, developers, conference audiences, innovation, or hackathons. Do not use a random image that has no connection to the platform.
+
+C. Featured opportunities
+
+Display a visually appealing featured-events section using real event records.
+
+Possible layouts include a large featured event with supporting cards or a responsive grid.
+
+Where multiple event images are available, use the primary image as the hero or cover image and arrange additional images in a gallery on the event details page.
+
+Each event card should display relevant information, including:
+
+- Event cover image.
+- Event title.
+- Category.
+- Date or date range.
+- Location or online status.
+- Price, when verified.
+- Application or registration deadline, when applicable.
+- A clear status or opportunity label.
+- A button or link to view details.
+
+D. Browse by category
+
+Provide categories such as:
+
+- Hackathons.
+- Technology conferences.
+- Developer meetups.
+- Workshops and training.
+- Coding competitions.
+- Startup and entrepreneurship events.
+- AI and machine learning.
+- Cybersecurity.
+- Product design and UI/UX.
+- Cloud and software engineering.
+- Scholarships, fellowships, and relevant technology programs.
+
+Categories must come from the application data rather than being permanently hardcoded into every component.
+
+E. Upcoming events and deadlines
+
+Include sections for upcoming events, recently added opportunities, and events with approaching deadlines where suitable.
+
+Do not show expired opportunities as upcoming.
+
+F. How InTech works
+
+Explain the platform in a simple sequence:
+
+1. Discover relevant opportunities.
+2. Save events you want to pursue.
+3. Apply, register, or book tickets.
+4. Track your participation.
+5. Build your technology activity profile.
+
+G. Additional landing page sections
+
+Include relevant calls to action, an invitation to submit events, a brief explanation for organizers, and a professional footer.
+
+Avoid filling the page with generic marketing statements that do not explain the actual product.
+
+5. Real Event Discovery and Data Collection
+
+Real, accurate event information is central to InTech.
+
+Do not populate the application with fabricated event names, invented conferences, fictional organizers, fake ticket prices, or misleading claims that an event exists.
+
+Event data sources
+
+Investigate suitable sources for real technology events and opportunities, prioritizing:
+
+- Official event websites.
+- Official hackathon and competition platforms.
+- Verified conference and meetup organizers.
+- Official university, community, and technology organization announcements.
+- Authorized public APIs, RSS feeds, and event feeds where available.
+- Other sources that permit the intended collection and use of their information.
+
+Prioritize Nigeria and African technology opportunities where appropriate, while allowing international opportunities.
+
+Source links
+
+Every externally organized event must preserve its official source URL.
+
+For an event such as an established technology conference, the user must be able to open the original event website directly.
+
+For external hackathons, link to the official application or registration page whenever that destination is available.
+
+If an event is listed on an external platform, distinguish the official organizer website from the external application or ticketing destination.
+
+Data importing
+
+Investigate whether selected event websites expose usable structured data, Open Graph metadata, feeds, or APIs.
+
+If feasible, implement a server-side event URL importer that can prefill event information such as:
+
+- Title.
+- Description.
+- Cover image.
+- Event dates.
+- Venue or online location.
+- Official website.
+- Application or ticket URL.
+
+An import must never automatically imply that the information is verified.
+
+Provide an editable review form and require appropriate verification before publication.
+
+Do not assume every website permits scraping. Respect applicable website terms, access restrictions, and image rights. Protect any importer against SSRF and unsafe URL fetching.
+
+If a source cannot be imported reliably, support manual entry through the admin dashboard.
+
+Event data quality
+
+Store the source URL, event dates, publication status, and last verification time.
+
+Where practical, support expiration or archival of past events and a way to flag incorrect or outdated information.
+
+If no suitable real event data source is available for automated ingestion, report the limitation and implement the manual management workflow instead of inventing data or claiming an importer is functional.
+
+6. Authentication and User Onboarding
+
+Visitors should be able to browse public events without immediately creating an account.
+
+Implement functional email and password registration, login, logout, and session persistence using Supabase Auth.
+
+Include:
+
+- Signup form.
+- Login form.
+- Password visibility control.
+- Appropriate validation and error messages.
+- Duplicate-account and invalid-credentials handling.
+- Loading and success states.
+- Password reset.
+- Email verification if enabled in the Supabase configuration.
+- Redirects that preserve the user's intended destination when authentication is required.
+
+After signing up, the user should enter the authenticated application.
+
+Create or maintain the user's profile using a secure, reliable process. Avoid fragile client-only profile creation that silently fails.
+
+Do not implement fake authentication or treat localStorage as proof of identity.
+
+Use Supabase Auth for identity and authorization.
+
+7. Authenticated Application Layout
+
+After signing in, users should enter a personalized application interface.
+
+Use a responsive sidebar or navigation system with the following sections:
+
+- Overview.
+- Discover Events.
+- Hackathons.
+- Conferences and Workshops.
+- My Budget.
+- My Applications and Bookings.
+- Upload an Event.
+- My Activity.
+- My Profile.
+- Settings.
+- Logout.
+
+On mobile, provide a compact navigation pattern that remains easy to use.
+
+User dashboard overview
+
+Display useful, database-backed information such as:
+
+- Upcoming events in the user's plan.
+- Pending or recorded applications.
+- Ticket bookings.
+- Saved opportunities.
+- Recently added relevant events.
+- Upcoming deadlines.
+- Participation activity.
+
+All statistics must be derived from actual records belonging to the authenticated user.
+
+Do not display arbitrary numbers simply to make the dashboard look populated.
+
+8. Event Discovery and Filtering
+
+Implement a functional event discovery page.
+
+Users should be able to:
+
+- Browse approved and published events.
+- Search by title, organizer, or relevant keywords.
+- Filter by category.
+- Filter by date or date range.
+- Filter by location and online versus in-person format.
+- Filter by price where reliable pricing data exists.
+- Sort by date, newest additions, or other meaningful criteria.
+- Open an event's full details.
+- Add an event to their budget or planning list.
+- Follow the appropriate application, registration, or ticket-booking path.
+
+Support loading states, empty results, errors, and pagination or an appropriate incremental loading approach.
+
+Avoid fetching the entire database on every page load.
+
+9. Event Details Page
+
+Each event must have a dedicated detail view or route.
+
+Include:
+
+- Primary cover image.
+- Additional images when available.
+- Event title.
+- Organizer information.
+- Full description.
+- Category and tags.
+- Start and end dates.
+- Venue, location, or online format.
+- Official event website.
+- Application or ticket destination.
+- Ticket pricing where verified.
+- Application deadline where applicable.
+- Eligibility or participation requirements where provided.
+- Source and last-verified information where appropriate.
+
+The page should clearly distinguish external registration from registration or ticket booking handled directly by InTech.
+
+Multiple-image support
+
+When an event contains several images:
+
+- Display the first image prominently.
+- Present additional images in a responsive gallery.
+- Support opening larger images where appropriate.
+- Allow optional secondary images.
+- Require one valid primary cover image for new submissions.
+
+Do not create a confusing gallery when only one image exists.
+
+10. My Budget — Personal Opportunity Planner
+
+Build a personal planning feature called My Budget.
+
+For this version, the budget is primarily a collection of events and opportunities the user intends to pursue, rather than a payment cart alone.
+
+Users should be able to:
+
+- Add an event to My Budget.
+- Remove an event.
+- View all saved opportunities in one place.
+- See event dates and deadlines.
+- See verified ticket prices, if applicable.
+- See an estimated total for priced events.
+- Track whether they are interested, planning to apply, or already registered.
+- Navigate directly to an event's details.
+- Continue to the correct registration or booking destination.
+
+The interface should make it clear that estimated ticket costs are not necessarily the full cost of attending. Travel, accommodation, meals, and other expenses may not be included.
+
+Storage approach
+
+Use Supabase as the persistent source of truth for authenticated users' saved events.
+
+LocalStorage may be used for temporary preferences, anonymous-user planning, or a guest list before signup.
+
+If guest selections are merged into an authenticated account, handle duplicates safely and do not lose the user's existing saved records.
+
+Do not use browser cache as the only storage mechanism for a signed-in user's permanent budget.
+
+The budget must persist across sessions and devices for authenticated users.
+
+11. Event Submission — Let Users Add Events
+
+Implement a functional Upload an Event or Submit an Event workflow.
+
+Signed-in users should be able to submit events to the platform for administrator review.
+
+Create a clear, well-organized form with fields such as:
+
+Required fields
+
+- Event title.
+- Event description.
+- Category.
+- Start date and time.
+- Location or online-event designation.
+- Primary event cover image.
+- Event organizer name.
+- Registration or official event URL when applicable.
+
+Optional fields
+
+- Additional images.
+- End date and time.
+- Event tags.
+- Application deadline.
+- Ticket price.
+- Ticket types or pricing information, if supported.
+- Eligibility requirements.
+- Organizer contact or website.
+- Event schedule.
+- Additional details.
+
+Validate required fields, date consistency, URLs, file types, and reasonable image sizes.
+
+Support image previews, upload progress, clear errors, and removal or replacement of uploaded images.
+
+Store uploaded images in Supabase Storage. Save their storage paths or URLs and associated metadata in the database.
+
+Submission workflow
+
+When a user submits an event:
+
+1. Validate the form.
+2. Upload the images.
+3. Create the event record in Supabase.
+4. Set the status to "pending".
+5. Associate the submission with the authenticated user.
+6. Display a successful submission confirmation.
+7. Show the submission in the user's event-management area.
+8. Make the event available in the admin review queue.
+
+Submitted events must not appear in public discovery until approved.
+
+Users must not be able to approve their own submissions by manipulating the client, modifying request payloads, or calling the database API directly.
+
+Allow users to see the status of their submissions and provide a suitable editing or resubmission process.
+
+12. External Events Versus InTech-Managed Events
+
+Support two distinct event types.
+
+Type A: Externally managed events
+
+These are events organized elsewhere, such as established hackathons, conferences, meetups, and competitions.
+
+Their records should include an official source URL and the relevant registration or ticket URL.
+
+The primary action should be something appropriate, such as:
+
+- Apply on Official Website.
+- Register for Event.
+- Get Tickets.
+- Visit Event Website.
+
+When clicked, direct the user to the correct external destination.
+
+Do not pretend that InTech processed an application or ticket purchase that actually happened on an external website.
+
+Allow users to record that they have applied or registered, where appropriate, but clearly distinguish self-reported activity from activity verified by an organizer.
+
+Type B: InTech-managed events
+
+These are events submitted and managed through InTech where the organizer has authorized the platform to handle registrations or ticket bookings.
+
+The primary action may lead to an InTech registration or booking flow.
+
+The event must not become publicly available until approved.
+
+For this version, a booking may use simulated payment, but it must not claim that a real payment has occurred.
+
+Preserve the distinction between the event organizer, event submitter, and the platform administrator.
+
+13. Applications, Bookings, and My Activity
+
+Create a section where users can see their relationship with opportunities on the platform.
+
+Support relevant activity states such as:
+
+- Saved.
+- Planning to Apply.
+- Applied.
+- Registered.
+- Booking Pending.
+- Booking Confirmed.
+- Attended.
+- Cancelled, where supported.
+
+Use only statuses that make sense for the event and the action actually performed.
+
+External applications
+
+For external opportunities, do not automatically mark an event as applied merely because the user clicked an external link.
+
+Allow the user to record their application or registration when they confirm they have completed it.
+
+Clearly identify these records as self-reported unless the organizer or an integration verifies them.
+
+InTech bookings
+
+For events managed by InTech, maintain booking records associated with the user and event.
+
+Support booking references and ticket quantities where appropriate.
+
+Prevent users from accessing or modifying another user's bookings.
+
+Attendance tracking
+
+Let users build a history of past events and activities.
+
+Distinguish between:
+
+- Self-reported attendance.
+- Attendance verified by an administrator or organizer.
+- Attendance confirmed by an actual check-in or authorized integration.
+
+Never fabricate attendance or automatically mark every registered user as having attended.
+
+Past events should move into a historical activity view without being incorrectly presented as upcoming opportunities.
+
+14. Technology Participation Profile
+
+A key differentiator for InTech should be the user's growing record of involvement in the technology ecosystem.
+
+Build a profile containing:
+
+- Display name.
+- Profile image, if provided.
+- Short biography.
+- Technology interests.
+- Skills or areas of interest.
+- Events saved.
+- Applications and registrations recorded.
+- Events attended.
+- Verified participation records.
+- Relevant achievements or certificates, when supported.
+
+Provide a clean timeline of the user's activities.
+
+Where appropriate, support a shareable public profile that the user can choose to make public.
+
+Users must be able to control what personal information is exposed.
+
+Do not expose private bookings, email addresses, or confidential application information on public profiles.
+
+Clearly distinguish verified achievements from self-reported activities.
+
+The profile should grow as users participate, helping them build a credible record of engagement rather than merely showing a list of bookmarked events.
+
+15. Admin Dashboard
+
+Build a separate, protected administrative interface.
+
+The admin dashboard should use a clear layout optimized for managing the platform.
+
+Admin overview
+
+Display real statistics from the database:
+
+- Total registered users.
+- New registrations over a selected period, if supported.
+- Total published events.
+- Pending event submissions.
+- Approved and rejected submissions.
+- Booking counts.
+- Simulated booking totals, clearly distinguished from actual revenue.
+- Application and registration activity where recorded.
+- Upcoming events.
+- Recent administrative activity.
+
+Do not label simulated payments as revenue or show fake statistics.
+
+Event management
+
+Administrators should be able to:
+
+- View all events.
+- Search and filter events.
+- View complete event details.
+- Review uploaded images.
+- Approve or reject submissions.
+- Provide a rejection reason.
+- Edit event metadata.
+- Publish and unpublish events.
+- Archive expired events.
+- Correct incorrect event information.
+- Remove inappropriate or duplicate listings where appropriate.
+
+User management
+
+Display registered users and relevant profile information, including:
+
+- Display name.
+- Account creation date.
+- Relevant activity counts.
+- Submission history.
+- Booking history and statuses.
+- Account status where implemented.
+
+Support appropriate user-management actions, but avoid destructive operations without confirmation.
+
+Booking management
+
+Administrators should be able to inspect bookings, event references, ticket quantities, and payment statuses.
+
+Any simulated payment records must be clearly identified as simulated transactions.
+
+Administrative audit trail
+
+Where practical, record important administrative actions, including approvals, rejections, event edits, and account-management actions.
+
+Include the acting administrator, action, relevant record, and timestamp.
+
+16. Admin Security and Authorization
+
+Security is a core requirement.
+
+Do not treat the existence of an "/admin" route or a hidden admin navigation item as sufficient protection.
+
+Implement proper authorization in Supabase.
+
+Requirements:
+
+- Use Supabase Auth to identify authenticated users.
+- Implement Row Level Security on every relevant table.
+- Allow public visitors to read only published events and approved categories.
+- Allow users to manage only their own permitted profile, saved events, and bookings.
+- Allow authenticated users to submit events with an initial pending status.
+- Prevent ordinary users from changing their own role.
+- Prevent ordinary users from approving events or publishing submissions.
+- Restrict administrator operations to explicitly authorized administrators.
+- Secure storage uploads and image access.
+- Validate user-controlled data on the server or database layer where appropriate.
+
+Use a secure role-management approach that cannot be bypassed by editing localStorage, changing client-side state, or submitting a crafted API request.
+
+Do not create a public signup option that grants admin privileges.
+
+Do not put Supabase service-role keys, secret API keys, or other privileged credentials into frontend code.
+
+Do not assume that frontend validation or hidden buttons provide security.
+
+If necessary, implement database functions, secure server-side functions, or restricted administrative policies to enforce permissions.
+
+17. Simulated Ticket Payment
+
+Implement a functional booking and checkout flow for InTech-managed events.
+
+For this submission, the payment provider may be simulated because real payment integration is not yet available.
+
+The simulation must be honest and must not pretend that real money has moved.
+
+Checkout flow
+
+1. User selects an event and ticket type, where applicable.
+2. User selects a valid ticket quantity.
+3. Display the event, ticket price, quantity, and total.
+4. User confirms the booking.
+5. Show a clearly identified simulated-payment action.
+6. When the simulation succeeds, record the booking and mark its payment status as "demo_paid".
+7. Generate a unique booking reference.
+8. Show a booking confirmation and ticket details.
+9. Display the booking in the user's My Tickets area.
+10. Make the record visible to authorized administrators.
+
+Use appropriate database constraints and secure logic to prevent invalid quantities, arbitrary totals, duplicate processing, and unauthorized booking access.
+
+Never accept a client-provided total as authoritative without validating the applicable price and quantity.
+
+The simulation should be isolated behind a payment-service abstraction so a real provider can be integrated later.
+
+Do not collect real card details in the simulated checkout.
+
+Do not claim that a real ticket has been purchased or a real payment received.
+
+For external events, direct users to the official ticketing or application destination instead of creating a fake InTech purchase.
+
+18. Database Design
+
+Inspect the existing Supabase schema before creating or modifying tables.
+
+Preserve existing data and avoid creating duplicate tables.
+
+Design a relational schema that supports the complete application.
+
+Consider tables such as:
+
+- "profiles"
+- "categories"
+- "events"
+- "event_images"
+- "saved_events"
+- "event_activities" or another appropriate activity-tracking structure
+- "bookings"
+- "ticket_types", if multiple ticket types are supported
+- "organizer_submissions", if separate submission records are justified
+- "admin_audit_logs", if implementing the administrative audit trail
+
+Choose a clean schema rather than creating tables unnecessarily.
+
+Include appropriate primary keys, foreign keys, constraints, timestamps, indexes, and status fields.
+
+Use a stable event ID and associate records with authenticated user IDs.
+
+Model the relationship between event images and events so multiple images can be uploaded without storing an uncontrolled array of image data inside a single field.
+
+Store image paths or URLs, not the actual binary image contents, in ordinary database columns.
+
+Store event dates using appropriate timestamp types and handle time zones consistently.
+
+Preserve the official source URL and, where relevant, the registration URL, event-management type, organizer, verification timestamp, and publication status.
+
+Use database migrations or version-controlled SQL files so the schema can be reproduced and maintained.
+
+If tables already exist, adapt them safely rather than blindly rerunning table-creation commands.
+
+19. Environment Configuration
+
+Use environment variables for configuration.
+
+For a Vite frontend, use appropriately named public environment variables, such as:
+
+- "VITE_SUPABASE_URL"
+- "VITE_SUPABASE_PUBLISHABLE_KEY"
+
+Use the current Supabase publishable key or the appropriate public client key for the existing project.
+
+Do not expose secret or service-role keys through Vite environment variables intended for browser code.
+
+If server-side functions or a data importer need privileged credentials, configure them only in the appropriate server-side environment.
+
+Do not hardcode credentials into source files or commit secrets to GitHub.
+
+Inspect the existing environment configuration and provide a clear ".env.example" containing placeholders, never real credentials.
+
+If access to a required credential or service is missing, tell me exactly what is needed and where it should be configured.
+
+Do not ask me to share secret keys in chat or commit them to the repository.
+
+20. UI and UX Requirements
+
+Build a consistent, responsive experience throughout the platform.
+
+Requirements include:
+
+- Responsive navigation.
+- Accessible forms.
+- Clear validation messages.
+- Loading indicators.
+- Success and error feedback.
+- Empty states.
+- Confirmation dialogs for important actions.
+- Skeleton loading where useful.
+- Useful image fallbacks.
+- Keyboard accessibility.
+- Proper labels and focus states.
+- Responsive tables and dashboards.
+- Clear event statuses.
+- Consistent button hierarchy.
+- Helpful onboarding for new users.
+
+Avoid dead buttons, placeholder navigation, fake forms, and decorative charts that are not connected to real data.
+
+Every visible action should perform its advertised function or be clearly identified as unavailable.
+
+Use reusable components for event cards, image galleries, filters, form fields, status badges, modals, and dashboard metrics.
+
+Keep the code organized and maintainable.
+
+21. Performance and Reliability
+
+Optimize the application for reasonable performance on ordinary devices and internet connections.
+
+- Use responsive image sizing and appropriate image compression.
+- Avoid unnecessary database requests.
+- Paginate or incrementally load event listings.
+- Use database indexes for frequently queried fields.
+- Handle failed requests and expired sessions gracefully.
+- Avoid duplicating the same data across multiple unrelated tables.
+- Avoid storing large images or files in localStorage.
+- Clean up orphaned uploaded images when appropriate.
+- Avoid unsafe HTML rendering of user-submitted descriptions.
+- Provide a clear experience when no events are available.
+
+Do not overengineer the application, but do not sacrifice basic reliability or security for speed of development.
+
+22. Testing Requirements
+
+Test the actual workflows, not just whether the pages render.
+
+At minimum, verify the following:
+
+Authentication
+
+- A new user can register.
+- A registered user can log in and log out.
+- Sessions persist correctly.
+- Unauthorized visitors cannot access protected actions.
+
+Event discovery
+
+- Published events load from Supabase.
+- Pending events are not visible to public visitors.
+- Search and category filters work.
+- Event detail pages display the correct records.
+- External event links open the correct destinations.
+
+Event submission
+
+- A signed-in user can submit an event.
+- Required fields are validated.
+- Image uploads work.
+- Submissions are stored as pending.
+- Users cannot approve their own submissions.
+
+Administration
+
+- An authorized administrator can access the admin dashboard.
+- An ordinary user cannot perform administrative operations.
+- Approving an event makes it publicly visible.
+- Rejecting an event keeps it out of public discovery.
+- Admin statistics are based on real records.
+
+Budget and activity
+
+- Users can save and remove events.
+- Saved events persist after refresh and across sessions.
+- Users can view their own application and booking records.
+- Other users' private records remain inaccessible.
+- Attendance is not falsely marked as verified.
+
+Booking
+
+- Ticket quantities and prices are validated.
+- Simulated bookings create the expected records.
+- Booking references are unique.
+- The UI clearly identifies simulated payment.
+- The admin dashboard reports simulated bookings correctly.
+
+Deployment
+
+- The application builds successfully.
+- Required environment variables are documented.
+- The deployed site connects to the correct Supabase project.
+- Protected routes and database policies behave correctly in the deployed environment.
+
+Add suitable automated tests where practical, especially for permissions, booking logic, and important user workflows.
+
+23. Deployment
+
+Prepare the application for deployment on Vercel.
+
+Ensure:
+
+- The production build succeeds.
+- Environment variables are documented and configured.
+- Client-side routing works on refresh.
+- The Supabase project URL and public key point to the intended project.
+- Storage policies and database policies work in production.
+- No secrets are exposed.
+- GitHub contains no credentials.
+- The deployment instructions are clear.
+
+If the application requires server-side functions, ensure they are deployed and configured appropriately.
+
+Do not claim that a feature is deployed merely because it works locally.
+
+24. Working Instructions for the Coding Agent
+
+Take ownership of implementing this project, but work carefully.
+
+First: Inspect before changing anything
+
+Inspect the existing repository, current React setup, dependencies, Supabase configuration, database schema, storage buckets, authentication configuration, and existing code.
+
+Identify what is already implemented and what remains.
+
+Do not overwrite working functionality or make assumptions about existing resources.
+
+Second: Establish the implementation plan
+
+Create or update a project plan that identifies the implementation stages, required database changes, security policies, components, and tests.
+
+Proceed in sensible stages without waiting for approval after every small coding decision.
+
+Third: Implement the real functionality
+
+Build the interface and connect it to the actual Supabase project.
+
+Do not substitute fake authentication, local-only event records, hardcoded dashboard statistics, or fabricated event listings for the real backend.
+
+Local fixtures may be used in isolated tests, but the application itself should use the configured backend.
+
+Fourth: Handle external dependencies honestly
+
+For real event data, investigate available sources and use the most reliable lawful integration available.
+
+For images, use appropriate rights-cleared or authorized sources.
+
+If a data source, API, credential, or account permission is unavailable, implement the portions that can be completed and clearly identify the remaining dependency.
+
+Do not claim that automatic data ingestion works when it has not been implemented and tested.
+
+Fifth: Ask me for only the information you actually need
+
+Do not stop simply because a preference or optional detail is unspecified.
+
+Choose reasonable defaults for ordinary implementation decisions.
+
+If you need the Supabase project URL, publishable key, repository access, a missing credential, or an administrator setup decision, explain precisely what is required and why.
+
+Never request a secret key through an insecure channel.
+
+If a necessary decision blocks implementation, ask a concise, specific question. Otherwise, continue working.
+
+Sixth: Validate the work
+
+Run the build, inspect errors, test the critical workflows, and review the database permissions.
+
+Fix problems you discover rather than merely reporting them.
+
+Clearly distinguish implemented, tested, and deployed features from those that remain incomplete.
+
+25. Definition of Done
+
+The project is ready for submission when:
+
+- The landing page is polished and responsive.
+- Users can register, log in, and maintain a session.
+- The application displays actual event records from Supabase.
+- Events have working details pages and correct official links.
+- Users can save opportunities to My Budget.
+- Users can submit events with multiple images.
+- Event submissions require administrative approval.
+- The admin dashboard is protected by real authorization.
+- Administrators can manage users, events, submissions, and booking records according to their permissions.
+- Users can view their own applications, bookings, and participation history.
+- Simulated ticket booking works without claiming real payment.
+- The platform distinguishes external registrations from InTech-managed bookings.
+- User data is protected by properly configured database and storage policies.
+- The application builds and can be deployed to Vercel.
+- The critical workflows have been tested.
+- Setup instructions explain the remaining configuration and how to run the application.
+
+Final instruction: Build InTech as a coherent, working technology opportunity platform. Prioritize correctness, security, data quality, and a polished user experience over adding unnecessary features. Begin by inspecting the existing project and backend, then proceed with implementation. Report blockers and missing configuration precisely, and do not fabricate functionality, event data, payment results, or verification claims.

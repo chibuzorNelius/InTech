@@ -1,0 +1,616 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Bookmark,
+  Calendar,
+  CheckCircle2,
+  ExternalLink,
+  Flag,
+  Globe,
+  MapPin,
+  ShieldCheck,
+  Ticket,
+} from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { apiRequest } from '../lib/api.js';
+import {
+  formatEventDateRange,
+  formatFormatLabel,
+  formatMoney,
+  formatPrice,
+  formatShortDate,
+  safeExternalUrl,
+} from '../lib/formatters.js';
+import ImageGallery from '../components/ImageGallery.jsx';
+import StatusLabel from '../components/StatusLabel.jsx';
+import ConfirmModal from '../components/ConfirmModal.jsx';
+
+export default function EventDetailsPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isAuthenticated, savedEventIds, toggleSaveEvent } = useAuth();
+
+  const [event, setEvent] = useState(null);
+  const [images, setImages] = useState([]);
+  const [ticketTypes, setTicketTypes] = useState([]);
+  const [activity, setActivity] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  // Simulated booking state (Type B)
+  const [selectedTicketId, setSelectedTicketId] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingResult, setBookingResult] = useState(null);
+
+  // External self-report & Flagging modals
+  const [flagOpen, setFlagOpen] = useState(false);
+  const [flagReason, setFlagReason] = useState('');
+  const [flagSubmitting, setFlagSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !id) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadDetails() {
+      setLoading(true);
+      setError('');
+      try {
+        const { data: ev, error: evErr } = await supabase
+          .from('events')
+          .select('*, categories(id, name, slug)')
+          .eq('id', id)
+          .single();
+
+        if (evErr || !ev) throw new Error('Event could not be found.');
+
+        const [imgRes, ttRes, actRes] = await Promise.all([
+          supabase
+            .from('event_images')
+            .select('*')
+            .eq('event_id', ev.id)
+            .order('display_order', { ascending: true }),
+          supabase
+            .from('ticket_types')
+            .select('*')
+            .eq('event_id', ev.id)
+            .eq('is_active', true)
+            .order('price_amount', { ascending: true }),
+          user
+            ? supabase
+                .from('event_activities')
+                .select('*')
+                .eq('event_id', ev.id)
+                .eq('user_id', user.id)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+
+        if (!cancelled) {
+          setEvent(ev);
+          const gallery = imgRes.data && imgRes.data.length > 0
+            ? imgRes.data
+            : ev.cover_image_url
+              ? [{ id: 'cover', image_url: ev.cover_image_url, caption: ev.title }]
+              : [];
+          setImages(gallery);
+          const tts = ttRes.data || [];
+          setTicketTypes(tts);
+          if (tts.length > 0) setSelectedTicketId(tts[0].id);
+          setActivity(actRes.data || null);
+        }
+      } catch (err) {
+        if (!cancelled) setError(err.message || 'Unable to load event details.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadDetails();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, user]);
+
+  const requireAuthRedirect = () => {
+    navigate('/auth?mode=login', { state: { from: location.pathname } });
+  };
+
+  const handleRecordExternalStatus = async (status) => {
+    if (!isAuthenticated || !user) {
+      requireAuthRedirect();
+      return;
+    }
+    setFeedback('');
+    try {
+      const { data, error: upErr } = await supabase
+        .from('event_activities')
+        .upsert(
+          {
+            user_id: user.id,
+            event_id: event.id,
+            activity_status: status,
+            verification_source: 'self_reported',
+          },
+          { onConflict: 'user_id,event_id' }
+        )
+        .select('*')
+        .single();
+
+      if (upErr) throw upErr;
+      setActivity(data);
+      setFeedback(`Recorded as "${status.replace(/_/g, ' ')}" (Self-reported).`);
+    } catch (err) {
+      setError(err.message || 'Could not update participation activity.');
+    }
+  };
+
+  const handleSimulatedBooking = async () => {
+    if (!isAuthenticated) {
+      requireAuthRedirect();
+      return;
+    }
+    setBookingLoading(true);
+    setError('');
+    try {
+      const idempotencyKey = `${user.id}-${event.id}-${Date.now()}`;
+      const res = await apiRequest('/api/bookings/checkout', {
+        method: 'POST',
+        body: {
+          eventId: event.id,
+          ticketTypeId: selectedTicketId || null,
+          quantity: Number(quantity),
+          idempotencyKey,
+        },
+      });
+      setBookingResult(res.booking);
+      setCheckoutOpen(false);
+      setActivity({
+        activity_status: 'booking_confirmed',
+        verification_source: 'intech_booking',
+      });
+    } catch (err) {
+      setError(err.message || 'Simulated booking failed.');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  const handleFlagSubmit = async () => {
+    if (!isAuthenticated) {
+      requireAuthRedirect();
+      return;
+    }
+    if (!flagReason.trim()) return;
+    setFlagSubmitting(true);
+    try {
+      const { error: flagErr } = await supabase.from('event_flags').insert({
+        event_id: event.id,
+        reported_by: user.id,
+        reason: flagReason.trim(),
+      });
+      if (flagErr) throw flagErr;
+      setFlagOpen(false);
+      setFlagReason('');
+      setFeedback('Report submitted for administrator review.');
+    } catch (err) {
+      setError(err.message || 'Could not submit event report.');
+    } finally {
+      setFlagSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+        <div className="h-8 w-40 bg-slate-200 rounded animate-pulse" />
+        <div className="h-96 bg-white border border-slate-200 rounded-xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center space-y-4">
+        <h1 className="font-display text-2xl font-bold text-slate-900">Event not available</h1>
+        <p className="text-sm text-slate-600">{error || 'This opportunity may have been removed or is pending review.'}</p>
+        <Link to="/events" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600">
+          <ArrowLeft className="w-4 h-4" />
+          Back to Event Discovery
+        </Link>
+      </div>
+    );
+  }
+
+  const isSaved = savedEventIds.includes(event.id);
+  const isInTechManaged = event.management_type === 'intech';
+  const officialUrl = safeExternalUrl(event.source_url || event.organizer_website);
+  const registrationUrl = safeExternalUrl(event.registration_url || event.source_url || event.organizer_website);
+
+  const activeTicket = ticketTypes.find((t) => t.id === selectedTicketId);
+  const unitPrice = activeTicket
+    ? Number(activeTicket.price_amount || 0)
+    : event.is_free
+      ? 0
+      : Number(event.price_amount || 0);
+  const bookingCurrency = activeTicket?.currency || event.currency || 'NGN';
+  const calculatedTotal = unitPrice * Number(quantity || 1);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          to="/events"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Discover</span>
+        </Link>
+
+        <StatusLabel status={event.status} />
+      </div>
+
+      {error && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
+          {error}
+        </div>
+      )}
+
+      {feedback && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-4 text-sm flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{feedback}</span>
+        </div>
+      )}
+
+      {bookingResult && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 space-y-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h2 className="font-display text-lg font-bold text-slate-900">
+              Simulated Booking Confirmed
+            </h2>
+            <span className="font-mono text-sm font-semibold text-blue-700">
+              Ref: {bookingResult.booking_reference}
+            </span>
+          </div>
+          <p className="text-sm text-slate-700">
+            Payment status: <strong>demo_paid (Simulated Test Transaction — No Real Charge)</strong>.
+            Quantity: <span className="font-mono">{bookingResult.quantity}</span> · Total:{' '}
+            <span className="font-mono">{formatMoney(bookingResult.total_amount, bookingResult.currency)}</span>.
+          </p>
+          <Link to="/dashboard/bookings" className="inline-block text-sm font-semibold text-blue-700 hover:underline pt-1">
+            View Ticket in My Applications &amp; Bookings →
+          </Link>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Main Column */}
+        <div className="lg:col-span-8 space-y-8">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
+              <span className="text-blue-700 font-semibold">{event.categories?.name || 'Technology'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatFormatLabel(event.format)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{isInTechManaged ? 'InTech Managed Event' : 'Official External Event'}</span>
+            </div>
+
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 leading-tight">
+              {event.title}
+            </h1>
+
+            <p className="text-sm text-slate-600">
+              Organized by <strong className="text-slate-900">{event.organizer_name}</strong>
+            </p>
+          </div>
+
+          <ImageGallery images={images} title={event.title} />
+
+          <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+            <div className="space-y-3">
+              <h2 className="font-display text-xl font-semibold text-slate-900">About This Opportunity</h2>
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+                {event.description}
+              </p>
+            </div>
+
+            {event.eligibility && (
+              <div className="pt-5 border-t border-slate-100 space-y-2">
+                <h3 className="font-display text-base font-semibold text-slate-900">
+                  Eligibility &amp; Participation Notes
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{event.eligibility}</p>
+              </div>
+            )}
+
+            {event.schedule && (
+              <div className="pt-5 border-t border-slate-100 space-y-2">
+                <h3 className="font-display text-base font-semibold text-slate-900">Schedule</h3>
+                <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                  {event.schedule}
+                </p>
+              </div>
+            )}
+
+            {Array.isArray(event.tags) && event.tags.length > 0 && (
+              <div className="pt-5 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span className="font-medium text-slate-700">Topics:</span>
+                <span>{event.tags.join(' · ')}</span>
+              </div>
+            )}
+
+            <div className="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+              <div>
+                Last verified:{' '}
+                <span className="font-mono">
+                  {event.last_verified_at ? formatShortDate(event.last_verified_at) : 'Awaiting verification'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => (isAuthenticated ? setFlagOpen(true) : requireAuthRedirect())}
+                className="inline-flex items-center gap-1.5 text-slate-600 hover:text-rose-700"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span>Report outdated or incorrect info</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        {/* Action Sidebar */}
+        <aside className="lg:col-span-4 space-y-5">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+            <div className="space-y-3 text-sm">
+              <div className="flex items-start gap-3">
+                <Calendar className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+                <div>
+                  <div className="text-xs text-slate-500">Event Dates</div>
+                  <div className="font-medium text-slate-900 font-mono">
+                    {formatEventDateRange(event.start_at, event.end_at)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <MapPin className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+                <div>
+                  <div className="text-xs text-slate-500">Location &amp; Format</div>
+                  <div className="font-medium text-slate-900">
+                    {event.location} ({formatFormatLabel(event.format)})
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Ticket className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+                <div>
+                  <div className="text-xs text-slate-500">Pricing</div>
+                  <div className="font-medium text-slate-900 font-mono">
+                    {formatPrice(event.price_amount, event.currency, event.is_free, event.price_verified)}
+                  </div>
+                </div>
+              </div>
+
+              {event.application_deadline && (
+                <div className="flex items-start gap-3">
+                  <Calendar className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="text-xs text-slate-500">Application / Registration Deadline</div>
+                    <div className="font-medium text-amber-800 font-mono">
+                      {formatShortDate(event.application_deadline)}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              {isInTechManaged ? (
+                <div className="space-y-4">
+                  <div className="text-xs font-medium text-blue-700 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>InTech-Managed Registration (Simulated Demo Checkout)</span>
+                  </div>
+
+                  {ticketTypes.length > 0 && (
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        Select Ticket Tier
+                      </label>
+                      <select
+                        value={selectedTicketId}
+                        onChange={(e) => setSelectedTicketId(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                      >
+                        {ticketTypes.map((tt) => (
+                          <option key={tt.id} value={tt.id}>
+                            {tt.name} — {tt.price_amount === 0 ? 'Free' : formatMoney(tt.price_amount, tt.currency)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Quantity</label>
+                    <select
+                      value={quantity}
+                      onChange={(e) => setQuantity(Number(e.target.value))}
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white font-mono"
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>
+                          {n} {n === 1 ? 'ticket' : 'tickets'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-center justify-between text-sm pt-2 border-t border-slate-100">
+                    <span className="text-slate-600">Estimated Total</span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {calculatedTotal === 0 ? 'Free' : formatMoney(calculatedTotal, bookingCurrency)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => (isAuthenticated ? setCheckoutOpen(true) : requireAuthRedirect())}
+                    className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Proceed to Simulated Booking
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {registrationUrl ? (
+                    <a
+                      href={registrationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      <span>Apply / Register on Official Site</span>
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                  ) : (
+                    <p className="text-xs text-slate-500">No external registration link provided.</p>
+                  )}
+
+                  {officialUrl && officialUrl !== registrationUrl && (
+                    <a
+                      href={officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
+                    >
+                      <Globe className="w-4 h-4" />
+                      <span>Visit Official Website</span>
+                    </a>
+                  )}
+
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Completed registration externally? Record your status below (marked as
+                      self-reported):
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRecordExternalStatus('applied')}
+                        className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"
+                      >
+                        Mark Applied
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRecordExternalStatus('registered')}
+                        className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"
+                      >
+                        Mark Registered
+                      </button>
+                    </div>
+                    {activity && (
+                      <div className="pt-1 flex items-center justify-between text-xs text-slate-600">
+                        <StatusLabel status={activity.activity_status} />
+                        <span className="capitalize">
+                          {String(activity.verification_source || 'self_reported').replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => toggleSaveEvent(event.id)}
+                className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-medium rounded-lg border transition-colors ${
+                  isSaved
+                    ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+                <span>{isSaved ? 'Saved in My Budget' : 'Save to My Budget'}</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Simulated Checkout Modal */}
+      <ConfirmModal
+        open={checkoutOpen}
+        title="Confirm Simulated Ticket Booking"
+        confirmLabel="Complete Demo Payment"
+        loading={bookingLoading}
+        onConfirm={handleSimulatedBooking}
+        onCancel={() => setCheckoutOpen(false)}
+      >
+        <div className="space-y-3 text-sm text-slate-600">
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+            <strong>Simulated Transaction Notice:</strong> Payment processing is simulated for this
+            release. No real card details are collected and no real money is charged. Records are
+            stored with status <code className="font-mono">demo_paid</code>.
+          </div>
+          <div className="space-y-1">
+            <div className="flex justify-between">
+              <span>Event</span>
+              <span className="font-medium text-slate-900 text-right">{event.title}</span>
+            </div>
+            {activeTicket && (
+              <div className="flex justify-between">
+                <span>Ticket Tier</span>
+                <span className="font-medium text-slate-900">{activeTicket.name}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span>Quantity</span>
+              <span className="font-mono text-slate-900">{quantity}</span>
+            </div>
+            <div className="flex justify-between pt-2 border-t border-slate-100 font-semibold text-slate-900">
+              <span>Total (Demo)</span>
+              <span className="font-mono">
+                {calculatedTotal === 0 ? 'Free' : formatMoney(calculatedTotal, bookingCurrency)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </ConfirmModal>
+
+      {/* Flag Event Modal */}
+      <ConfirmModal
+        open={flagOpen}
+        title="Report Incorrect or Outdated Info"
+        confirmLabel="Submit Report"
+        loading={flagSubmitting}
+        onConfirm={handleFlagSubmit}
+        onCancel={() => setFlagOpen(false)}
+      >
+        <div className="space-y-2">
+          <label className="block text-xs font-medium text-slate-700">
+            Describe what needs correction (dates, broken link, cancelled event, etc.)
+          </label>
+          <textarea
+            rows={3}
+            value={flagReason}
+            onChange={(e) => setFlagReason(e.target.value)}
+            placeholder="e.g. Official site updated deadline to March 10..."
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+      </ConfirmModal>
+    </div>
+  );
+}
