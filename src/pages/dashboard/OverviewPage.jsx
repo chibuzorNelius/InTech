@@ -148,13 +148,13 @@ export default function OverviewPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Upcoming Saved Plan */}
-        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Bookmark className="w-4 h-4 text-blue-600" aria-hidden="true" />
-              <span>Upcoming in Your Plan</span>
+        <section className="lg:col-span-7 min-w-0 bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2 min-w-0">
+              <Bookmark className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+              <span className="truncate">Upcoming in Your Plan</span>
             </h2>
-            <Link to="/dashboard/budget" className="text-xs font-semibold text-blue-600 hover:underline">
+            <Link to="/dashboard/budget" className="text-xs font-semibold text-blue-600 hover:underline shrink-0">
               Manage Budget
             </Link>
           </div>
@@ -171,7 +171,7 @@ export default function OverviewPage() {
                         src={item.events.cover_image_url}
                         alt={item.events.title}
                         referrerPolicy="no-referrer"
-                        className="w-12 h-10 rounded-lg object-cover bg-slate-900 shrink-0"
+                        className="w-12 h-10 rounded-lg object-cover object-center bg-slate-900 shrink-0"
                       />
                     ) : (
                       <div className="w-12 h-10 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center shrink-0">
@@ -205,7 +205,7 @@ export default function OverviewPage() {
         </section>
 
         {/* Deadlines & Recent Bookings */}
-        <section className="lg:col-span-5 space-y-6">
+        <section className="lg:col-span-5 min-w-0 space-y-6">
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
             <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
               <CalendarClock className="w-4 h-4 text-amber-600" aria-hidden="true" />
@@ -284,7 +284,7 @@ export default function OverviewPage() {
                       src={ev.cover_image_url}
                       alt={ev.title}
                       referrerPolicy="no-referrer"
-                      className="w-16 h-14 rounded-lg object-cover bg-slate-900 shrink-0"
+                      className="w-16 h-14 rounded-lg object-cover object-center bg-slate-900 shrink-0"
                     />
                   ) : (
                     <div className="w-16 h-14 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center shrink-0">

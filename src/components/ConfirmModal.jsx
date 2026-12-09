@@ -26,9 +26,9 @@ export default function ConfirmModal({
       aria-labelledby="confirm-modal-title"
       className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4"
     >
-      <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
         <div className="flex items-start justify-between gap-4">
-          <h3 id="confirm-modal-title" className="font-display text-lg font-semibold text-slate-900">
+          <h3 id="confirm-modal-title" className="font-display text-lg font-semibold text-slate-900 break-words min-w-0">
             {title}
           </h3>
           <button

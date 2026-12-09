@@ -14,10 +14,3 @@ export const supabase = isSupabaseConfigured
       },
     })
   : null;
-
-export function getMissingConfigItems() {
-  const missing = [];
-  if (!supabaseUrl) missing.push('VITE_SUPABASE_URL');
-  if (!supabasePublishableKey) missing.push('VITE_SUPABASE_PUBLISHABLE_KEY');
-  return missing;
-}

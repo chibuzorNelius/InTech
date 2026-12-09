@@ -163,7 +163,7 @@ export default function BudgetPage() {
                       src={ev.cover_image_url}
                       alt={ev.title}
                       referrerPolicy="no-referrer"
-                      className="w-20 h-16 rounded-lg object-cover bg-slate-900 shrink-0 hidden sm:block"
+                      className="w-20 h-16 rounded-lg object-cover object-center bg-slate-900 shrink-0 hidden sm:block"
                     />
                   ) : (
                     <div className="w-20 h-16 rounded-lg bg-slate-900 text-blue-400 hidden sm:flex items-center justify-center shrink-0">
@@ -203,12 +203,12 @@ export default function BudgetPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex flex-wrap items-center gap-3 shrink-0 max-w-full">
                   <select
                     value={item.planning_status}
                     onChange={(e) => handleStatusChange(item.id, ev.id, e.target.value)}
                     aria-label={`Planning status for ${ev.title}`}
-                    className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white"
+                    className="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white max-w-full"
                   >
                     <option value="interested">Interested</option>
                     <option value="planning_to_apply">Planning to Apply</option>

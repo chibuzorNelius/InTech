@@ -85,12 +85,6 @@ export function formatFormatLabel(format) {
   return 'In-Person';
 }
 
-export function isEventUpcoming(event) {
-  const ref = event?.end_at || event?.start_at;
-  if (!ref) return true;
-  return new Date(ref) >= new Date();
-}
-
 export function isDeadlineSoon(deadlineIso) {
   if (!deadlineIso) return false;
   const now = Date.now();
@@ -116,22 +110,6 @@ export function saveGuestBudget(items) {
   } catch {
     // Ignore storage quota issues
   }
-}
-
-export function addToGuestBudget(eventId) {
-  const existing = getGuestBudget();
-  if (!existing.some((item) => item.event_id === eventId)) {
-    const next = [...existing, { event_id: eventId, planning_status: 'interested' }];
-    saveGuestBudget(next);
-    return next;
-  }
-  return existing;
-}
-
-export function removeFromGuestBudget(eventId) {
-  const next = getGuestBudget().filter((item) => item.event_id !== eventId);
-  saveGuestBudget(next);
-  return next;
 }
 
 export function clearGuestBudget() {

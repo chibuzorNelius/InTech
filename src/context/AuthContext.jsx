@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
 import { apiRequest } from '../lib/api.js';
-import { clearGuestBudget, getGuestBudget } from '../lib/formatters.js';
+import { clearGuestBudget, getGuestBudget, saveGuestBudget } from '../lib/formatters.js';
+import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const { showToast } = useToast();
   const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -164,7 +166,7 @@ export function AuthProvider({ children }) {
   }, [user, fetchUserState]);
 
   const signUp = async ({ email, password, displayName }) => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) throw new Error('Account services are temporarily unavailable. Please try again shortly.');
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -178,7 +180,7 @@ export function AuthProvider({ children }) {
   };
 
   const signIn = async ({ email, password }) => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) throw new Error('Account services are temporarily unavailable. Please try again shortly.');
     const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
@@ -197,7 +199,7 @@ export function AuthProvider({ children }) {
   };
 
   const resetPassword = async (email) => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) throw new Error('Account services are temporarily unavailable. Please try again shortly.');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/auth?mode=reset`,
     });
@@ -212,8 +214,9 @@ export function AuthProvider({ children }) {
       const next = exists
         ? current.filter((i) => i.event_id !== eventId)
         : [...current, { event_id: eventId, planning_status: 'interested' }];
-      localStorage.setItem('intech_guest_budget_v1', JSON.stringify(next));
+      saveGuestBudget(next);
       setSavedEventIds(next.map((i) => i.event_id));
+      showToast(exists ? 'Removed from guest budget.' : 'Saved to My Budget.', 'info');
       return !exists;
     }
 
@@ -227,6 +230,7 @@ export function AuthProvider({ children }) {
           .eq('event_id', eventId);
         if (error) throw error;
         setSavedEventIds((prev) => prev.filter((id) => id !== eventId));
+        showToast('Removed from My Budget.', 'info');
         return false;
       }
 
@@ -266,9 +270,12 @@ export function AuthProvider({ children }) {
 
       if (error) throw error;
       setSavedEventIds((prev) => (prev.includes(eventId) ? prev : [...prev, eventId]));
+      showToast('Saved to My Budget.', 'success');
       return true;
     } catch (err) {
-      setAuthError(err?.message || 'Unable to update saved event right now.');
+      const msg = err?.message || 'Unable to update saved event right now.';
+      setAuthError(msg);
+      showToast(msg, 'error');
       return savedEventIds.includes(eventId);
     }
   };

@@ -92,14 +92,24 @@ test('HTML event metadata extractor parses Open Graph and JSON-LD Event fields c
   assert.equal(draft.is_verified, false);
 });
 
-test('Real events catalog entries have valid dates and official URLs for external events', () => {
-  assert.ok(REAL_EVENTS_CATALOG.length >= 12);
+test('Real events catalog entries have valid dates, official URLs, and strictly unique images', () => {
+  assert.ok(REAL_EVENTS_CATALOG.length >= 20);
+  const seenImages = new Set();
+
   for (const ev of REAL_EVENTS_CATALOG) {
     assert.ok(ev.title.length > 3);
     assert.ok(!Number.isNaN(Date.parse(ev.start_at)), `Invalid start_at on ${ev.title}`);
     if (ev.management_type === 'external') {
       assert.match(ev.source_url, /^https:\/\//, `Missing https source_url on ${ev.title}`);
       assert.match(ev.registration_url, /^https:\/\//, `Missing https registration_url on ${ev.title}`);
+    }
+    if (ev.cover_image_url) {
+      assert.equal(
+        seenImages.has(ev.cover_image_url),
+        false,
+        `Duplicate cover_image_url detected on ${ev.title}: ${ev.cover_image_url}`
+      );
+      seenImages.add(ev.cover_image_url);
     }
   }
 });

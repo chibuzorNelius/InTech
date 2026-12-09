@@ -99,8 +99,9 @@ export async function ensureUserProfile(supabaseAdmin, authUser) {
 export async function authenticateRequest(req, res, next) {
   const supabaseAdmin = getSupabaseAdmin();
   if (!supabaseAdmin) {
+    console.error('[server] Supabase admin client unavailable: check SUPABASE_URL and SUPABASE_SECRET_KEY.');
     return res.status(503).json({
-      error: 'Supabase backend is not fully configured. Set SUPABASE_URL and SUPABASE_SECRET_KEY.',
+      error: 'Service is temporarily unavailable. Please try again shortly.',
     });
   }
 

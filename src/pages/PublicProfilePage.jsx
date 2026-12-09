@@ -68,14 +68,14 @@ export default function PublicProfilePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row gap-6 items-start">
           <div className="w-20 h-20 rounded-xl bg-slate-900 border border-slate-800 text-white flex items-center justify-center shrink-0 overflow-hidden">
             {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt={profile.display_name} className="w-full h-full object-cover" />
+              <img src={profile.avatar_url} alt={profile.display_name} className="w-full h-full object-cover object-top" />
             ) : (
               <User className="w-8 h-8 text-blue-400" aria-hidden="true" />
             )}
           </div>
-          <div className="space-y-3 flex-1">
+          <div className="space-y-3 flex-1 min-w-0">
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white break-words">
                 {profile.display_name}
               </h1>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1">
@@ -132,10 +132,10 @@ export default function PublicProfilePage() {
                   item.verification_source === 'checkin_confirmed';
                 return (
                   <div key={item.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <Link
                         to={`/events/${item.events?.id}`}
-                        className="font-display font-bold text-slate-900 hover:text-blue-600"
+                        className="font-display font-bold text-slate-900 hover:text-blue-600 break-words block"
                       >
                         {item.events?.title || 'Technology Event'}
                       </Link>

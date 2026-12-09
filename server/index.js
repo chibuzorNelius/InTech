@@ -24,14 +24,12 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const app = express();
 app.use(express.json({ limit: '1mb' }));
 
-// Health and runtime configuration diagnostics (never exposes secret keys)
+// Lightweight health check (never exposes secret keys or env internals)
 app.get('/api/health', (_req, res) => {
   const cfg = getSupabaseConfig();
   res.json({
     ok: true,
-    supabaseUrlConfigured: Boolean(cfg.url),
-    supabaseClientConfigured: cfg.isClientConfigured,
-    supabaseAdminConfigured: cfg.isConfigured,
+    status: cfg.isConfigured && cfg.isClientConfigured ? 'healthy' : 'degraded',
   });
 });
 
@@ -194,7 +192,8 @@ app.post('/api/bookings/checkout', authenticateRequest, async (req, res) => {
 app.get('/api/public/profile/:username', async (req, res) => {
   const supabaseAdmin = getSupabaseAdmin();
   if (!supabaseAdmin) {
-    return res.status(503).json({ error: 'Database not configured.' });
+    console.error('[server] Public profile unavailable: admin client not initialized.');
+    return res.status(503).json({ error: 'Profile service is temporarily unavailable.' });
   }
 
   const username = String(req.params.username || '').trim();

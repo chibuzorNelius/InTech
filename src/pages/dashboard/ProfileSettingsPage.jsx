@@ -156,7 +156,7 @@ export default function ProfileSettingsPage({ tab = 'profile' }) {
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-xl bg-slate-900 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                  <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover object-top" />
                 ) : (
                   <span className="font-display font-bold text-blue-400 text-xl">
                     {(displayName || 'U').slice(0, 1).toUpperCase()}

@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { getSupabaseAdmin } from './supabaseAdmin.js';
-import { REAL_EVENTS_CATALOG } from './realEventsCatalog.js';
+import { REAL_EVENTS_CATALOG, RETIRED_CATALOG_SLUGS } from './realEventsCatalog.js';
 
 export async function seedRealEvents(supabaseAdmin) {
   const { data: categories, error: catError } = await supabaseAdmin
@@ -12,6 +12,11 @@ export async function seedRealEvents(supabaseAdmin) {
   }
 
   const categoryBySlug = new Map((categories || []).map((c) => [c.slug, c.id]));
+
+  if (Array.isArray(RETIRED_CATALOG_SLUGS) && RETIRED_CATALOG_SLUGS.length > 0) {
+    await supabaseAdmin.from('events').delete().in('slug', RETIRED_CATALOG_SLUGS);
+  }
+
   let upserted = 0;
 
   for (const item of REAL_EVENTS_CATALOG) {
@@ -25,6 +30,7 @@ export async function seedRealEvents(supabaseAdmin) {
 
     const payload = {
       ...eventFields,
+      cover_image_url: eventFields.cover_image_url || '',
       category_id: categoryId,
       last_verified_at: new Date().toISOString(),
     };
@@ -39,17 +45,17 @@ export async function seedRealEvents(supabaseAdmin) {
       throw new Error(`Failed to upsert "${item.title}": ${eventError.message}`);
     }
 
-    // Sync primary + gallery images cleanly without creating duplicates on re-run
+    // Always resync event_images cleanly so clearing cover_image_url removes stale reused images
     if (eventRow) {
       const targetImages =
         Array.isArray(galleryImages) && galleryImages.length > 0
-          ? galleryImages
+          ? galleryImages.filter(Boolean)
           : payload.cover_image_url
             ? [payload.cover_image_url]
             : [];
 
+      await supabaseAdmin.from('event_images').delete().eq('event_id', eventRow.id);
       if (targetImages.length > 0) {
-        await supabaseAdmin.from('event_images').delete().eq('event_id', eventRow.id);
         await supabaseAdmin.from('event_images').insert(
           targetImages.map((url, idx) => ({
             event_id: eventRow.id,
@@ -62,17 +68,19 @@ export async function seedRealEvents(supabaseAdmin) {
       }
     }
 
-    // Seed ticket types for InTech-managed events if not already present
+    // Seed ticket types idempotently when defined
     if (eventRow && Array.isArray(ticketTypes) && ticketTypes.length > 0) {
       const { data: existingTickets } = await supabaseAdmin
         .from('ticket_types')
-        .select('id')
-        .eq('event_id', eventRow.id)
-        .limit(1);
+        .select('id, name')
+        .eq('event_id', eventRow.id);
 
-      if (!existingTickets || existingTickets.length === 0) {
+      const existingNames = new Set((existingTickets || []).map((t) => t.name));
+      const missingTickets = ticketTypes.filter((tt) => !existingNames.has(tt.name));
+
+      if (missingTickets.length > 0) {
         await supabaseAdmin.from('ticket_types').insert(
-          ticketTypes.map((tt) => ({
+          missingTickets.map((tt) => ({
             ...tt,
             event_id: eventRow.id,
           }))

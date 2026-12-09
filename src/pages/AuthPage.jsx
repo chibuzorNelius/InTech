@@ -39,7 +39,7 @@ export default function AuthPage() {
     setSuccessMsg('');
 
     if (!isSupabaseConfigured) {
-      setError('Supabase authentication is not yet configured in environment variables.');
+      setError('Sign-in is temporarily unavailable. Please try again shortly.');
       return;
     }
 
@@ -94,11 +94,11 @@ export default function AuthPage() {
     <div className="min-h-[calc(100vh-8rem)] bg-slate-50 flex items-center justify-center px-4 py-10 sm:py-14">
       <div className="w-full max-w-5xl bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Editorial Column */}
-        <div className="lg:col-span-5 bg-slate-950 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+        <div className="lg:col-span-5 min-w-0 bg-slate-950 text-white p-6 sm:p-10 flex flex-col justify-between relative overflow-hidden">
           <img
             src="/src/assets/images/event_hackathon_sprint_1796801772588.jpg"
             alt="Developers collaborating at a technology hackathon"
-            className="absolute inset-0 w-full h-full object-cover opacity-25"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-25"
           />
           <div
             aria-hidden="true"
@@ -124,7 +124,7 @@ export default function AuthPage() {
               </li>
               <li className="flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Cross-device My Budget &amp; Deadline Tracker powered by Supabase</span>
+                <span>Cross-device My Budget &amp; Deadline Tracker synced to your account</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
@@ -145,10 +145,10 @@ export default function AuthPage() {
         </div>
 
         {/* Right Form Column */}
-        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-6">
+        <div className="lg:col-span-7 min-w-0 p-6 sm:p-10 flex flex-col justify-center space-y-6">
           {/* Mode Tabs */}
           {mode !== 'reset' && (
-            <div className="inline-flex p-1 bg-slate-100 rounded-xl w-fit" role="tablist">
+            <div className="inline-flex flex-wrap p-1 bg-slate-100 rounded-xl w-fit max-w-full" role="tablist">
               <button
                 type="button"
                 role="tab"

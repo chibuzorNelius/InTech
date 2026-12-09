@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
   Archive,
+  Calendar,
   CheckCircle2,
   Database,
   ExternalLink,
@@ -186,7 +187,7 @@ export default function AdminDashboardPage() {
         organizer_name: draft.organizer_name || 'Official Organizer',
         source_url: draft.source_url || '',
         registration_url: draft.registration_url || draft.source_url || '',
-        cover_image_url: draft.cover_image_url || '/src/assets/images/hero_lagos_keynote_1796801772574.jpg',
+        cover_image_url: draft.cover_image_url || '',
         is_free: Boolean(draft.is_free),
         price_amount: Number(draft.price_amount || 0),
         currency: draft.currency || 'NGN',
@@ -255,7 +256,7 @@ export default function AdminDashboardPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Tabs */}
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-fit">
+        <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-full sm:w-fit max-w-full">
           {[
             { id: 'overview', label: 'Overview' },
             { id: 'events', label: `Events & Moderation (${events.length})` },
@@ -429,12 +430,18 @@ export default function AdminDashboardPage() {
                     return (
                       <div key={ev.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex gap-4 min-w-0 flex-1">
-                          <img
-                            src={ev.cover_image_url || '/src/assets/images/hero_lagos_keynote_1796801772574.jpg'}
-                            alt={ev.title}
-                            referrerPolicy="no-referrer"
-                            className="w-24 h-16 rounded-lg object-cover bg-slate-900 shrink-0"
-                          />
+                          {ev.cover_image_url ? (
+                            <img
+                              src={ev.cover_image_url}
+                              alt={ev.title}
+                              referrerPolicy="no-referrer"
+                              className="w-24 h-16 rounded-lg object-cover object-center bg-slate-900 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-24 h-16 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center shrink-0">
+                              <Calendar className="w-5 h-5" aria-hidden="true" />
+                            </div>
+                          )}
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <StatusLabel status={ev.status} />
@@ -589,7 +596,7 @@ export default function AdminDashboardPage() {
                           organizer_name: '',
                           source_url: '',
                           registration_url: '',
-                          cover_image_url: '/src/assets/images/hero_lagos_keynote_1796801772574.jpg',
+                          cover_image_url: '',
                           category_id: categories[0]?.id || '',
                           management_type: 'external',
                           format: 'in_person',
@@ -733,7 +740,7 @@ export default function AdminDashboardPage() {
             {/* USERS TAB */}
             {activeTab === 'users' && (
               <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-                <table className="w-full text-sm text-left">
+                <table className="w-full min-w-[680px] text-sm text-left">
                   <thead>
                     <tr className="border-b border-slate-200 text-xs text-slate-500">
                       <th className="p-4 font-medium">User</th>
@@ -782,7 +789,7 @@ export default function AdminDashboardPage() {
             {/* BOOKINGS TAB */}
             {activeTab === 'bookings' && (
               <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-                <table className="w-full text-sm text-left">
+                <table className="w-full min-w-[680px] text-sm text-left">
                   <thead>
                     <tr className="border-b border-slate-200 text-xs text-slate-500">
                       <th className="p-4 font-medium">Reference</th>

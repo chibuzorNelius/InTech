@@ -112,7 +112,7 @@ export default function BookingsPage() {
           <div className="h-24 bg-slate-100 rounded-lg animate-pulse" />
         ) : bookings.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
+            <table className="w-full min-w-[640px] text-sm text-left">
               <thead>
                 <tr className="border-b border-slate-200 text-xs text-slate-500">
                   <th className="py-2.5 pr-4 font-semibold">Reference</th>
@@ -169,10 +169,10 @@ export default function BookingsPage() {
               const ext = safeExternalUrl(a.events?.registration_url || a.events?.source_url);
               return (
                 <div key={a.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <Link
                       to={`/events/${a.events?.id}`}
-                      className="font-semibold text-sm text-slate-900 hover:text-blue-600"
+                      className="font-semibold text-sm text-slate-900 hover:text-blue-600 break-words block"
                     >
                       {a.events?.title}
                     </Link>
@@ -221,8 +221,8 @@ export default function BookingsPage() {
           <div className="divide-y divide-slate-100">
             {submissions.map((sub) => (
               <div key={sub.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="font-semibold text-sm text-slate-900">{sub.title}</div>
+                <div className="space-y-1 min-w-0">
+                  <div className="font-semibold text-sm text-slate-900 break-words">{sub.title}</div>
                   <div className="text-xs text-slate-500 font-mono">
                     Starts {formatShortDate(sub.start_at)} · Submitted {formatShortDate(sub.created_at)}
                   </div>

@@ -81,7 +81,7 @@ export default function ActivityPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-800">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-800">
           <div>
             <div className="font-mono tabular-nums text-2xl font-bold text-white">{upcoming.length}</div>
             <div className="text-xs text-slate-400">Upcoming Pursuits</div>
@@ -115,15 +115,15 @@ export default function ActivityPage() {
               <div className="divide-y divide-slate-100">
                 {upcoming.map((a) => (
                   <div key={a.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <Link to={`/events/${a.events?.id}`} className="font-semibold text-sm text-slate-900 hover:text-blue-600">
+                    <div className="min-w-0">
+                      <Link to={`/events/${a.events?.id}`} className="font-semibold text-sm text-slate-900 hover:text-blue-600 break-words block">
                         {a.events?.title}
                       </Link>
-                      <div className="text-xs text-slate-500 font-mono">
+                      <div className="text-xs text-slate-500 font-mono truncate">
                         {formatEventDateRange(a.events?.start_at, a.events?.end_at)} · {a.events?.location}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
                       <StatusLabel status={a.activity_status} />
                       <span className="text-xs text-slate-500 capitalize">
                         {String(a.verification_source || 'self_reported').replace(/_/g, ' ')}
@@ -150,15 +150,15 @@ export default function ActivityPage() {
                     a.verification_source === 'checkin_confirmed';
                   return (
                     <div key={a.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <Link to={`/events/${a.events?.id}`} className="font-semibold text-sm text-slate-900 hover:text-blue-600">
+                      <div className="min-w-0">
+                        <Link to={`/events/${a.events?.id}`} className="font-semibold text-sm text-slate-900 hover:text-blue-600 break-words block">
                           {a.events?.title}
                         </Link>
-                        <div className="text-xs text-slate-500 font-mono">
+                        <div className="text-xs text-slate-500 font-mono truncate">
                           {formatEventDateRange(a.events?.start_at, a.events?.end_at)} · {a.events?.location}
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3 shrink-0">
                         <StatusLabel status={a.activity_status} />
                         <span className="text-xs text-slate-600 inline-flex items-center gap-1">
                           {verified && <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}

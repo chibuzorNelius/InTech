@@ -13,11 +13,12 @@ const QUICK_HUBS = [
   { label: 'Nairobi', value: 'Nairobi' },
   { label: 'Cape Town', value: 'Cape Town' },
   { label: 'Kigali', value: 'Kigali' },
+  { label: 'London', value: 'London' },
 ];
 
 export default function EventsDiscoveryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { savedEventIds, toggleSaveEvent } = useAuth();
+  const { user, savedEventIds, toggleSaveEvent } = useAuth();
 
   const [events, setEvents] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -69,8 +70,13 @@ export default function EventsDiscoveryPage() {
       try {
         let req = supabase
           .from('events')
-          .select('*, categories!inner(id, name, slug)', { count: 'exact' })
-          .eq('status', 'approved');
+          .select('*, categories!inner(id, name, slug)', { count: 'exact' });
+
+        if (user?.id) {
+          req = req.or(`status.eq.approved,submitted_by.eq.${user.id}`);
+        } else {
+          req = req.eq('status', 'approved');
+        }
 
         if (categorySlug) {
           req = req.eq('categories.slug', categorySlug);
@@ -131,14 +137,14 @@ export default function EventsDiscoveryPage() {
         } else {
           setEvents(data || []);
         }
-      } catch (err) {
-        setError(err.message || 'Failed to load events.');
+      } catch {
+        setError('Unable to load events right now. Please check your connection and try again.');
       } finally {
         setLoading(false);
         setLoadingMore(false);
       }
     },
-    [categorySlug, format, priceFilter, dateWindow, query, locationQuery, sortBy]
+    [user?.id, categorySlug, format, priceFilter, dateWindow, query, locationQuery, sortBy]
   );
 
   useEffect(() => {
@@ -185,7 +191,7 @@ export default function EventsDiscoveryPage() {
           </div>
 
           {/* Interactive Track Switcher */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-1.5 pt-1 pb-1">
             <button
               type="button"
               onClick={() => selectCategory('')}
@@ -311,8 +317,8 @@ export default function EventsDiscoveryPage() {
           </div>
 
           {/* City Hub Quick Select */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-            <span className="text-xs font-medium text-slate-500 mr-1">Hubs:</span>
+          <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-2 pt-2 border-t border-slate-100">
+            <span className="text-xs font-medium text-slate-500 mr-1 shrink-0">Hubs:</span>
             {QUICK_HUBS.map((hub) => (
               <button
                 key={hub.label}
@@ -340,8 +346,15 @@ export default function EventsDiscoveryPage() {
         </div>
 
         {error && (
-          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
-            {error}
+          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-slate-700">{error}</p>
+            <button
+              type="button"
+              onClick={() => fetchEvents(0, false)}
+              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-blue-600 transition-colors self-start sm:self-auto shrink-0"
+            >
+              Try Again
+            </button>
           </div>
         )}
 

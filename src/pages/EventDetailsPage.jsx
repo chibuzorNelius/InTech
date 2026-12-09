@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import { apiRequest } from '../lib/api.js';
 import {
   formatEventDateRange,
@@ -26,12 +27,14 @@ import {
 import ImageGallery from '../components/ImageGallery.jsx';
 import StatusLabel from '../components/StatusLabel.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import PaystackCheckoutModal from '../components/PaystackCheckoutModal.jsx';
 
 export default function EventDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { user, profile, ensureProfile, isAuthenticated, savedEventIds, toggleSaveEvent } = useAuth();
+  const { showToast } = useToast();
 
   const [event, setEvent] = useState(null);
   const [images, setImages] = useState([]);
@@ -41,11 +44,12 @@ export default function EventDetailsPage() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
 
-  // Simulated booking state (Type B)
+  // Ticket selection & Paystack / Reservation state
   const [selectedTicketId, setSelectedTicketId] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [paystackOpen, setPaystackOpen] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [reservingSpot, setReservingSpot] = useState(false);
   const [bookingResult, setBookingResult] = useState(null);
 
   // Flagging modal
@@ -151,9 +155,58 @@ export default function EventDetailsPage() {
 
       if (upErr) throw upErr;
       setActivity(data);
-      setFeedback(`Recorded as "${status.replace(/_/g, ' ')}" (Self-reported).`);
+      const label = status.replace(/_/g, ' ');
+      setFeedback(`Recorded as "${label}" (Self-reported).`);
+      showToast(`Status updated to ${label}.`, 'success');
     } catch (err) {
-      setError(err.message || 'Could not update participation activity.');
+      const msg = err.message || 'Could not update participation activity.';
+      setError(msg);
+      showToast(msg, 'error');
+    }
+  };
+
+  const handleFreeReserveSpot = async () => {
+    if (!savedEventIds.includes(event.id)) {
+      await toggleSaveEvent(event.id);
+    }
+
+    if (!isAuthenticated || !user) {
+      setFeedback('Spot saved to your local itinerary. Sign in to sync reservations to your account.');
+      showToast('Spot saved to your itinerary!', 'success');
+      return;
+    }
+
+    setReservingSpot(true);
+    setError('');
+    try {
+      if (!profile) {
+        await ensureProfile();
+      }
+      const { data, error: upErr } = await supabase
+        .from('event_activities')
+        .upsert(
+          {
+            user_id: user.id,
+            event_id: event.id,
+            activity_status: 'registered',
+            verification_source: 'self_reported',
+            notes: 'Spot reserved via InTech event page',
+          },
+          { onConflict: 'user_id,event_id' }
+        )
+        .select('*')
+        .single();
+
+      if (upErr) throw upErr;
+      setActivity(data);
+      setFeedback('Spot reserved and added to your itinerary & budget!');
+      showToast('Spot reserved in your itinerary!', 'success');
+    } catch (err) {
+      const msg = err.message || 'Could not reserve spot.';
+      setError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setReservingSpot(false);
     }
   };
 
@@ -176,13 +229,16 @@ export default function EventDetailsPage() {
         },
       });
       setBookingResult(res.booking);
-      setCheckoutOpen(false);
+      setPaystackOpen(false);
       setActivity({
         activity_status: 'booking_confirmed',
         verification_source: 'intech_booking',
       });
+      showToast('Demo ticket booking recorded!', 'success');
     } catch (err) {
-      setError(err.message || 'Simulated booking failed.');
+      const msg = err.message || 'Simulated booking failed.';
+      setError(msg);
+      showToast(msg, 'error');
     } finally {
       setBookingLoading(false);
     }
@@ -208,6 +264,7 @@ export default function EventDetailsPage() {
       setFlagOpen(false);
       setFlagReason('');
       setFeedback('Report submitted for administrator review.');
+      showToast('Report submitted for review.', 'info');
     } catch (err) {
       setError(err.message || 'Could not submit event report.');
     } finally {
@@ -250,6 +307,7 @@ export default function EventDetailsPage() {
       : Number(event.price_amount || 0);
   const bookingCurrency = activeTicket?.currency || event.currency || 'NGN';
   const calculatedTotal = unitPrice * Number(quantity || 1);
+  const isPaidFlow = !event.is_free && (unitPrice > 0 || !event.price_verified || isInTechManaged);
 
   const scheduleItems = event.schedule
     ? event.schedule.split('·').map((s) => s.trim()).filter(Boolean)
@@ -277,14 +335,14 @@ export default function EventDetailsPage() {
               <span aria-hidden="true">·</span>
               <span>{formatFormatLabel(event.format)}</span>
               <span aria-hidden="true">·</span>
-              <span>{isInTechManaged ? 'InTech Managed Event' : 'Official External Listing'}</span>
+              <span>{isInTechManaged ? 'InTech Managed Event' : 'Verified External Listing'}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono text-slate-300">
                 {formatEventDateRange(event.start_at, event.end_at)}
               </span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight">
+            <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight break-words">
               {event.title}
             </h1>
 
@@ -333,13 +391,13 @@ export default function EventDetailsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Main Content */}
-          <div className="lg:col-span-8 space-y-8">
-            <ImageGallery images={images} title={event.title} />
+          <div className="lg:col-span-8 min-w-0 space-y-8">
+            <ImageGallery images={images} title={event.title} event={event} />
 
-            <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+            <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-8 space-y-6">
               <div className="space-y-3">
                 <h2 className="font-display text-xl font-bold text-slate-900">About This Opportunity</h2>
-                <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+                <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line break-words">
                   {event.description}
                 </p>
               </div>
@@ -351,7 +409,7 @@ export default function EventDetailsPage() {
                   </h3>
                   <div className="space-y-2">
                     {scheduleItems.map((line, i) => (
-                      <div key={i} className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700">
+                      <div key={i} className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 break-words">
                         {line}
                       </div>
                     ))}
@@ -394,15 +452,15 @@ export default function EventDetailsPage() {
             </section>
           </div>
 
-          {/* Action Sidebar */}
-          <aside className="lg:col-span-4 space-y-5">
-            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+          {/* Action Sidebar: Ticket Selection + Paystack Preview / Free Reservation */}
+          <aside className="lg:col-span-4 min-w-0 space-y-5">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
               <div className="space-y-3.5 text-sm">
                 <div className="flex items-start gap-3">
                   <Calendar className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-slate-500">Event Dates</div>
-                    <div className="font-semibold text-slate-900 font-mono">
+                    <div className="font-semibold text-slate-900 font-mono break-words">
                       {formatEventDateRange(event.start_at, event.end_at)}
                     </div>
                   </div>
@@ -410,9 +468,9 @@ export default function EventDetailsPage() {
 
                 <div className="flex items-start gap-3">
                   <MapPin className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-slate-500">Venue &amp; Format</div>
-                    <div className="font-medium text-slate-900">
+                    <div className="font-medium text-slate-900 break-words">
                       {event.location} ({formatFormatLabel(event.format)})
                     </div>
                   </div>
@@ -441,14 +499,10 @@ export default function EventDetailsPage() {
                 )}
               </div>
 
-              <div className="pt-4 border-t border-slate-100 space-y-3">
-                {isInTechManaged ? (
-                  <div className="space-y-4">
-                    <div className="text-xs font-semibold text-blue-700 flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>InTech-Managed Registration (Simulated Demo)</span>
-                    </div>
-
+              <div className="pt-4 border-t border-slate-100 space-y-4">
+                {/* Interactive Ticket / Spot Selector */}
+                {(isPaidFlow || ticketTypes.length > 0) && (
+                  <div className="space-y-3">
                     {ticketTypes.length > 0 && (
                       <div>
                         <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -465,6 +519,9 @@ export default function EventDetailsPage() {
                             </option>
                           ))}
                         </select>
+                        {activeTicket?.description && (
+                          <p className="text-xs text-slate-500 mt-1">{activeTicket.description}</p>
+                        )}
                       </div>
                     )}
 
@@ -486,76 +543,105 @@ export default function EventDetailsPage() {
                     <div className="flex items-center justify-between text-sm pt-2 border-t border-slate-100">
                       <span className="text-slate-600">Estimated Total</span>
                       <span className="font-mono font-bold text-slate-900">
-                        {calculatedTotal === 0 ? 'Free' : formatMoney(calculatedTotal, bookingCurrency)}
+                        {calculatedTotal === 0
+                          ? event.price_verified
+                            ? 'Free'
+                            : 'See Official Site'
+                          : formatMoney(calculatedTotal, bookingCurrency)}
                       </span>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => (isAuthenticated ? setCheckoutOpen(true) : requireAuthRedirect())}
-                      className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
-                    >
-                      Proceed to Simulated Booking
-                    </button>
                   </div>
+                )}
+
+                {/* Primary CTA: Paid (Paystack Preview) vs Free (Instant Reserve Spot) */}
+                {isPaidFlow && calculatedTotal > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setPaystackOpen(true)}
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    <Ticket className="w-4 h-4" />
+                    <span>Buy Ticket · {formatMoney(calculatedTotal, bookingCurrency)}</span>
+                  </button>
+                ) : event.is_free || calculatedTotal === 0 ? (
+                  <button
+                    type="button"
+                    disabled={reservingSpot}
+                    onClick={handleFreeReserveSpot}
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{reservingSpot ? 'Reserving Spot...' : 'Reserve Free Spot'}</span>
+                  </button>
                 ) : (
-                  <div className="space-y-3">
-                    {registrationUrl ? (
-                      <a
-                        href={registrationUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
-                      >
-                        <span>Register on Official Site</span>
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    ) : (
-                      <p className="text-xs text-slate-500">No external registration link provided.</p>
-                    )}
+                  <button
+                    type="button"
+                    onClick={() => setPaystackOpen(true)}
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    <Ticket className="w-4 h-4" />
+                    <span>Preview Ticket Checkout</span>
+                  </button>
+                )}
 
-                    {officialUrl && officialUrl !== registrationUrl && (
-                      <a
-                        href={officialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
-                      >
-                        <Globe className="w-4 h-4" />
-                        <span>Official Event Website</span>
-                      </a>
-                    )}
+                {/* Direct Verified External Link */}
+                {registrationUrl && (
+                  <a
+                    href={registrationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                  >
+                    <span>
+                      {registrationUrl.includes('eventbrite')
+                        ? 'Open on Eventbrite'
+                        : 'Register on Official Site'}
+                    </span>
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
 
-                    <div className="pt-3 border-t border-slate-100 space-y-2">
-                      <p className="text-xs text-slate-500 leading-relaxed">
-                        Already completed registration on the organizer&apos;s site? Log your status
-                        below (marked self-reported):
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleRecordExternalStatus('applied')}
-                          className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"
-                        >
-                          Mark Applied
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRecordExternalStatus('registered')}
-                          className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"
-                        >
-                          Mark Registered
-                        </button>
-                      </div>
-                      {activity && (
-                        <div className="pt-1 flex items-center justify-between text-xs text-slate-600">
-                          <StatusLabel status={activity.activity_status} />
-                          <span className="capitalize">
-                            {String(activity.verification_source || 'self_reported').replace(/_/g, ' ')}
-                          </span>
-                        </div>
-                      )}
+                {officialUrl && officialUrl !== registrationUrl && (
+                  <a
+                    href={officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
+                  >
+                    <Globe className="w-4 h-4" />
+                    <span>Official Event Website</span>
+                  </a>
+                )}
+
+                {!isInTechManaged && (
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Completed registration externally? Track it in your activity ledger:
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRecordExternalStatus('applied')}
+                        className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"
+                      >
+                        Mark Applied
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRecordExternalStatus('registered')}
+                        className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100"
+                      >
+                        Mark Registered
+                      </button>
                     </div>
+                    {activity && (
+                      <div className="pt-1 flex items-center justify-between text-xs text-slate-600">
+                        <StatusLabel status={activity.activity_status} />
+                        <span className="capitalize">
+                          {String(activity.verification_source || 'self_reported').replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -571,51 +657,33 @@ export default function EventDetailsPage() {
                   <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
                   <span>{isSaved ? 'Saved in My Budget' : 'Save to My Budget'}</span>
                 </button>
+
+                {isInTechManaged && (
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>InTech-managed test booking enabled alongside Paystack preview</span>
+                  </div>
+                )}
               </div>
             </div>
           </aside>
         </div>
       </div>
 
-      {/* Simulated Checkout Modal */}
-      <ConfirmModal
-        open={checkoutOpen}
-        title="Confirm Simulated Ticket Booking"
-        confirmLabel="Complete Demo Payment"
-        loading={bookingLoading}
-        onConfirm={handleSimulatedBooking}
-        onCancel={() => setCheckoutOpen(false)}
-      >
-        <div className="space-y-3 text-sm text-slate-600">
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
-            <strong>Simulated Transaction Notice:</strong> Payment processing is simulated for this
-            release. No real card details are collected and no real money is charged. Records are
-            stored with status <code className="font-mono">demo_paid</code>.
-          </div>
-          <div className="space-y-1">
-            <div className="flex justify-between">
-              <span>Event</span>
-              <span className="font-medium text-slate-900 text-right">{event.title}</span>
-            </div>
-            {activeTicket && (
-              <div className="flex justify-between">
-                <span>Ticket Tier</span>
-                <span className="font-medium text-slate-900">{activeTicket.name}</span>
-              </div>
-            )}
-            <div className="flex justify-between">
-              <span>Quantity</span>
-              <span className="font-mono text-slate-900">{quantity}</span>
-            </div>
-            <div className="flex justify-between pt-2 border-t border-slate-100 font-semibold text-slate-900">
-              <span>Total (Demo)</span>
-              <span className="font-mono">
-                {calculatedTotal === 0 ? 'Free' : formatMoney(calculatedTotal, bookingCurrency)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </ConfirmModal>
+      {/* Paystack Checkout Preview Modal */}
+      <PaystackCheckoutModal
+        open={paystackOpen}
+        onClose={() => setPaystackOpen(false)}
+        event={event}
+        selectedTier={activeTicket}
+        quantity={quantity}
+        unitPrice={unitPrice}
+        currency={bookingCurrency}
+        userEmail={user?.email || ''}
+        isInTechManaged={isInTechManaged}
+        demoLoading={bookingLoading}
+        onConfirmDemoBooking={handleSimulatedBooking}
+      />
 
       {/* Flag Event Modal */}
       <ConfirmModal
