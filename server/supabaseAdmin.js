@@ -32,6 +32,70 @@ export function getSupabaseAdmin() {
   return cachedAdminClient;
 }
 
+export async function ensureUserProfile(supabaseAdmin, authUser) {
+  if (!supabaseAdmin || !authUser?.id) return null;
+
+  const { data: existing } = await supabaseAdmin
+    .from('profiles')
+    .select('id, display_name, username, role, account_status')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  if (existing) {
+    return existing;
+  }
+
+  const rawName =
+    authUser.user_metadata?.display_name ||
+    (authUser.email ? authUser.email.split('@')[0] : '') ||
+    'InTech Member';
+  const displayName = String(rawName).trim() || 'InTech Member';
+  const baseSlug =
+    displayName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'member';
+  const username = `${baseSlug.slice(0, 32)}-${String(authUser.id).slice(0, 6)}`;
+
+  const { error: upsertErr } = await supabaseAdmin
+    .from('profiles')
+    .upsert(
+      {
+        id: authUser.id,
+        display_name: displayName,
+        username,
+        role: 'user',
+        account_status: 'active',
+      },
+      { onConflict: 'id', ignoreDuplicates: true }
+    );
+
+  if (upsertErr) {
+    // Retry once with random suffix if username uniqueness collided
+    const fallbackUsername = `member-${String(authUser.id).slice(0, 8)}-${Date.now().toString(36).slice(-4)}`;
+    await supabaseAdmin
+      .from('profiles')
+      .upsert(
+        {
+          id: authUser.id,
+          display_name: displayName,
+          username: fallbackUsername,
+          role: 'user',
+          account_status: 'active',
+        },
+        { onConflict: 'id', ignoreDuplicates: true }
+      );
+  }
+
+  const { data: created } = await supabaseAdmin
+    .from('profiles')
+    .select('id, display_name, username, role, account_status')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  return created || null;
+}
+
 export async function authenticateRequest(req, res, next) {
   const supabaseAdmin = getSupabaseAdmin();
   if (!supabaseAdmin) {
@@ -51,14 +115,9 @@ export async function authenticateRequest(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired session token.' });
   }
 
-  const { data: profile, error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .select('id, display_name, username, role, account_status')
-    .eq('id', userData.user.id)
-    .single();
-
-  if (profileError || !profile) {
-    return res.status(403).json({ error: 'User profile record not found.' });
+  const profile = await ensureUserProfile(supabaseAdmin, userData.user);
+  if (!profile) {
+    return res.status(403).json({ error: 'User profile record could not be initialized.' });
   }
 
   if (profile.account_status !== 'active') {

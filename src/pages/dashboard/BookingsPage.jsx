@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Edit3, ExternalLink, Ticket } from 'lucide-react';
+import { Edit3, ExternalLink, PlusCircle, Ticket } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
@@ -69,15 +69,28 @@ export default function BookingsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-          My Applications, Bookings &amp; Submissions
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          View your InTech simulated ticket records, external application records, and events you
-          submitted for moderation.
-        </p>
-      </div>
+      {/* Dark Editorial Header */}
+      <section className="bg-slate-950 text-white rounded-2xl p-6 sm:p-8 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold tracking-wider text-blue-400">
+            Tickets, Applications &amp; Submissions
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            Bookings &amp; Applications
+          </h1>
+          <p className="text-sm text-slate-300 max-w-2xl">
+            View your InTech simulated ticket records, external application log, and community event
+            submissions awaiting or approved by moderators.
+          </p>
+        </div>
+        <Link
+          to="/dashboard/submit"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors self-start"
+        >
+          <PlusCircle className="w-4 h-4" aria-hidden="true" />
+          <span>Submit Event</span>
+        </Link>
+      </section>
 
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
@@ -88,8 +101,8 @@ export default function BookingsPage() {
       {/* Section 1: InTech Ticket Bookings (My Tickets) */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="font-display text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <Ticket className="w-4 h-4 text-blue-600" />
+          <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
+            <Ticket className="w-4 h-4 text-blue-600" aria-hidden="true" />
             <span>My Tickets (InTech-Managed Simulated Bookings)</span>
           </h2>
           <span className="text-xs text-slate-500">All transactions are test-mode simulations</span>
@@ -102,11 +115,11 @@ export default function BookingsPage() {
             <table className="w-full text-sm text-left">
               <thead>
                 <tr className="border-b border-slate-200 text-xs text-slate-500">
-                  <th className="py-2.5 pr-4 font-medium">Reference</th>
-                  <th className="py-2.5 pr-4 font-medium">Event &amp; Tier</th>
-                  <th className="py-2.5 pr-4 font-medium text-right">Qty</th>
-                  <th className="py-2.5 pr-4 font-medium text-right">Total (Demo)</th>
-                  <th className="py-2.5 font-medium">Status</th>
+                  <th className="py-2.5 pr-4 font-semibold">Reference</th>
+                  <th className="py-2.5 pr-4 font-semibold">Event &amp; Tier</th>
+                  <th className="py-2.5 pr-4 font-semibold text-right">Qty</th>
+                  <th className="py-2.5 pr-4 font-semibold text-right">Total (Demo)</th>
+                  <th className="py-2.5 font-semibold">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -118,7 +131,7 @@ export default function BookingsPage() {
                     <td className="py-3 pr-4">
                       <Link
                         to={`/events/${b.events?.id}`}
-                        className="font-medium text-slate-900 hover:text-blue-600 block"
+                        className="font-semibold text-slate-900 hover:text-blue-600 block"
                       >
                         {b.events?.title}
                       </Link>
@@ -140,14 +153,14 @@ export default function BookingsPage() {
           </div>
         ) : (
           <p className="text-sm text-slate-500">
-            No InTech-managed ticket bookings yet. Look for events marked &ldquo;InTech Managed Event&rdquo;.
+            No InTech-managed ticket bookings yet. Look for events marked &ldquo;InTech Booking&rdquo;.
           </p>
         )}
       </section>
 
       {/* Section 2: External Applications & Recorded Participation */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <h2 className="font-display text-lg font-semibold text-slate-900">
+        <h2 className="font-display text-lg font-bold text-slate-900">
           External Applications &amp; Recorded Statuses
         </h2>
         {activities.length > 0 ? (
@@ -159,7 +172,7 @@ export default function BookingsPage() {
                   <div className="space-y-1">
                     <Link
                       to={`/events/${a.events?.id}`}
-                      className="font-medium text-sm text-slate-900 hover:text-blue-600"
+                      className="font-semibold text-sm text-slate-900 hover:text-blue-600"
                     >
                       {a.events?.title}
                     </Link>
@@ -177,10 +190,10 @@ export default function BookingsPage() {
                         href={ext}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1"
+                        className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
                       >
                         <span>Official Site</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
                       </a>
                     )}
                   </div>
@@ -196,11 +209,11 @@ export default function BookingsPage() {
       {/* Section 3: My Event Submissions */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-slate-900">
+          <h2 className="font-display text-lg font-bold text-slate-900">
             Events I Submitted
           </h2>
           <Link to="/dashboard/submit" className="text-xs font-semibold text-blue-600 hover:underline">
-            + Upload New Event
+            + Submit New Event
           </Link>
         </div>
 
@@ -209,7 +222,7 @@ export default function BookingsPage() {
             {submissions.map((sub) => (
               <div key={sub.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="font-medium text-sm text-slate-900">{sub.title}</div>
+                  <div className="font-semibold text-sm text-slate-900">{sub.title}</div>
                   <div className="text-xs text-slate-500 font-mono">
                     Starts {formatShortDate(sub.start_at)} · Submitted {formatShortDate(sub.created_at)}
                   </div>
@@ -225,9 +238,9 @@ export default function BookingsPage() {
                   {(sub.status === 'pending' || sub.status === 'rejected' || sub.status === 'draft') && (
                     <Link
                       to={`/dashboard/submit?edit=${sub.id}`}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg hover:bg-slate-50"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Edit / Resubmit</span>
                     </Link>
                   )}

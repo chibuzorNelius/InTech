@@ -19,6 +19,7 @@ export async function seedRealEvents(supabaseAdmin) {
     const {
       category_slug: _unusedSlug,
       ticket_types: ticketTypes,
+      gallery_images: galleryImages,
       ...eventFields
     } = item;
 
@@ -38,22 +39,26 @@ export async function seedRealEvents(supabaseAdmin) {
       throw new Error(`Failed to upsert "${item.title}": ${eventError.message}`);
     }
 
-    // Ensure primary cover record exists in event_images
-    if (eventRow && payload.cover_image_url) {
-      const { data: existingImages } = await supabaseAdmin
-        .from('event_images')
-        .select('id')
-        .eq('event_id', eventRow.id)
-        .limit(1);
+    // Sync primary + gallery images cleanly without creating duplicates on re-run
+    if (eventRow) {
+      const targetImages =
+        Array.isArray(galleryImages) && galleryImages.length > 0
+          ? galleryImages
+          : payload.cover_image_url
+            ? [payload.cover_image_url]
+            : [];
 
-      if (!existingImages || existingImages.length === 0) {
-        await supabaseAdmin.from('event_images').insert({
-          event_id: eventRow.id,
-          image_url: payload.cover_image_url,
-          caption: `${item.title} cover visual`,
-          is_primary: true,
-          display_order: 0,
-        });
+      if (targetImages.length > 0) {
+        await supabaseAdmin.from('event_images').delete().eq('event_id', eventRow.id);
+        await supabaseAdmin.from('event_images').insert(
+          targetImages.map((url, idx) => ({
+            event_id: eventRow.id,
+            image_url: url,
+            caption: `${item.title} — View ${idx + 1}`,
+            is_primary: idx === 0,
+            display_order: idx,
+          }))
+        );
       }
     }
 
@@ -81,7 +86,6 @@ export async function seedRealEvents(supabaseAdmin) {
   return { upserted };
 }
 
-// Allow direct CLI execution: npm run seed
 const isDirectRun = process.argv[1] && process.argv[1].endsWith('seedRealEvents.js');
 if (isDirectRun) {
   const admin = getSupabaseAdmin();

@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
         organizer_name: draft.organizer_name || 'Official Organizer',
         source_url: draft.source_url || '',
         registration_url: draft.registration_url || draft.source_url || '',
-        cover_image_url: draft.cover_image_url || '/images/events/conference-lagos.svg',
+        cover_image_url: draft.cover_image_url || '/src/assets/images/hero_lagos_keynote_1796801772574.jpg',
         is_free: Boolean(draft.is_free),
         price_amount: Number(draft.price_amount || 0),
         currency: draft.currency || 'NGN',
@@ -430,8 +430,9 @@ export default function AdminDashboardPage() {
                       <div key={ev.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex gap-4 min-w-0 flex-1">
                           <img
-                            src={ev.cover_image_url || '/images/events/conference-lagos.svg'}
+                            src={ev.cover_image_url || '/src/assets/images/hero_lagos_keynote_1796801772574.jpg'}
                             alt={ev.title}
+                            referrerPolicy="no-referrer"
                             className="w-24 h-16 rounded-lg object-cover bg-slate-900 shrink-0"
                           />
                           <div className="min-w-0 space-y-1">
@@ -588,7 +589,7 @@ export default function AdminDashboardPage() {
                           organizer_name: '',
                           source_url: '',
                           registration_url: '',
-                          cover_image_url: '/images/events/conference-lagos.svg',
+                          cover_image_url: '/src/assets/images/hero_lagos_keynote_1796801772574.jpg',
                           category_id: categories[0]?.id || '',
                           management_type: 'external',
                           format: 'in_person',

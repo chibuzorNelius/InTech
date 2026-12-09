@@ -8,8 +8,17 @@ import { safeExternalUrl } from '../../lib/formatters.js';
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
+const EDITORIAL_COVER_PRESETS = [
+  { label: 'Keynote Stage', url: '/src/assets/images/hero_lagos_keynote_1796801772574.jpg' },
+  { label: 'Hackathon Sprint', url: '/src/assets/images/event_hackathon_sprint_1796801772588.jpg' },
+  { label: 'Startup Pitch', url: '/src/assets/images/event_startup_pitch_1796801773920.jpg' },
+  { label: 'AI Workshop', url: '/src/assets/images/event_ai_workshop_1796801773889.jpg' },
+  { label: 'Security Forum', url: '/src/assets/images/event_cybersecurity_forum_1796801773682.jpg' },
+  { label: 'Design Meetup', url: '/src/assets/images/event_design_meetup_1796801774349.jpg' },
+];
+
 export default function SubmitEventPage() {
-  const { user } = useAuth();
+  const { user, profile, ensureProfile } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editEventId = searchParams.get('edit');
@@ -21,7 +30,6 @@ export default function SubmitEventPage() {
   const [error, setError] = useState('');
   const [submittedEvent, setSubmittedEvent] = useState(null);
 
-  // Form fields
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -45,7 +53,6 @@ export default function SubmitEventPage() {
   const [schedule, setSchedule] = useState('');
   const [tagsText, setTagsText] = useState('');
 
-  // Images state: [{ id?, file?, previewUrl, storage_path?, image_url?, is_primary }]
   const [coverImage, setCoverImage] = useState(null);
   const [galleryImages, setGalleryImages] = useState([]);
 
@@ -105,7 +112,9 @@ export default function SubmitEventPage() {
         setTagsText(Array.isArray(ev.tags) ? ev.tags.join(', ') : '');
 
         const imgs = imgRes.data || [];
-        const primary = imgs.find((i) => i.is_primary) || (ev.cover_image_url ? { image_url: ev.cover_image_url, is_primary: true } : null);
+        const primary =
+          imgs.find((i) => i.is_primary) ||
+          (ev.cover_image_url ? { image_url: ev.cover_image_url, is_primary: true } : null);
         if (primary) {
           setCoverImage({
             previewUrl: primary.image_url,
@@ -218,7 +227,7 @@ export default function SubmitEventPage() {
     }
 
     if (!coverImage) {
-      setError('A primary cover image is required.');
+      setError('Please upload a cover image or select one of the verified editorial covers below.');
       return;
     }
 
@@ -239,11 +248,14 @@ export default function SubmitEventPage() {
 
     setSubmitting(true);
     try {
-      setUploadProgress('Uploading event images...');
+      if (!profile) {
+        await ensureProfile();
+      }
+      setUploadProgress('Preparing event images...');
       const allImages = [coverImage, ...galleryImages];
       const uploadedRecords = [];
       for (let i = 0; i < allImages.length; i++) {
-        setUploadProgress(`Uploading image ${i + 1} of ${allImages.length}...`);
+        setUploadProgress(`Processing image ${i + 1} of ${allImages.length}...`);
         uploadedRecords.push(await uploadSingleImage(allImages[i], i));
       }
 
@@ -283,7 +295,7 @@ export default function SubmitEventPage() {
         submitted_by: user.id,
       };
 
-      setUploadProgress('Saving submission for admin review...');
+      setUploadProgress('Saving submission to Supabase...');
       let savedEvent;
       if (editEventId) {
         const { data, error: updErr } = await supabase
@@ -333,20 +345,21 @@ export default function SubmitEventPage() {
 
   if (submittedEvent) {
     return (
-      <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-xl p-8 text-center space-y-4">
+      <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4">
         <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
         <h1 className="font-display text-2xl font-bold text-slate-900">
-          Submission Received for Review
+          Submission Saved for Moderation Review
         </h1>
         <p className="text-sm text-slate-600 leading-relaxed">
-          <strong>{submittedEvent.title}</strong> has been saved with status{' '}
+          <strong>{submittedEvent.title}</strong> has been stored in Supabase with status{' '}
           <code className="font-mono bg-slate-100 px-1.5 py-0.5 rounded">pending</code>. An
-          administrator will verify the details and images before it becomes publicly visible.
+          administrator reviews and approves community submissions before they go live in the public
+          directory.
         </p>
         <div className="pt-2 flex flex-wrap justify-center gap-3">
           <Link
             to="/dashboard/bookings"
-            className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+            className="px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700"
           >
             View My Submissions
           </Link>
@@ -356,7 +369,7 @@ export default function SubmitEventPage() {
               setSubmittedEvent(null);
               navigate('/dashboard/submit');
             }}
-            className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
+            className="px-4 py-2.5 text-sm font-semibold text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
           >
             Submit Another Event
           </button>
@@ -366,16 +379,19 @@ export default function SubmitEventPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-          {editEventId ? 'Edit & Resubmit Event' : 'Upload an Event'}
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Submit a hackathon, conference, workshop, or opportunity. All submissions enter a moderation
-          queue before public listing.
+    <div className="max-w-4xl space-y-6">
+      <section className="bg-slate-950 text-white rounded-2xl p-6 sm:p-8 border border-slate-800 space-y-1.5">
+        <p className="text-xs font-semibold tracking-wider text-blue-400">
+          Organizer &amp; Community Intake
         </p>
-      </div>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+          {editEventId ? 'Edit & Resubmit Event' : 'Submit a Tech Event'}
+        </h1>
+        <p className="text-sm text-slate-300 max-w-2xl">
+          Publish a hackathon, multi-track summit, workshop, or fellowship. All submissions save
+          directly to Supabase and enter the moderation queue before public release.
+        </p>
+      </section>
 
       {error && (
         <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
@@ -383,10 +399,10 @@ export default function SubmitEventPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Event Title <span className="text-rose-600">*</span>
             </label>
             <input
@@ -395,12 +411,12 @@ export default function SubmitEventPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Lagos AI Systems Workshop"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Event Description <span className="text-rose-600">*</span>
             </label>
             <textarea
@@ -408,19 +424,19 @@ export default function SubmitEventPage() {
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the agenda, target audience, and key outcomes..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              placeholder="Describe the agenda, target audience, tracks, and key outcomes..."
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Category <span className="text-rose-600">*</span>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Track / Category <span className="text-rose-600">*</span>
             </label>
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -431,13 +447,13 @@ export default function SubmitEventPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Registration Management Type
             </label>
             <select
               value={managementType}
               onChange={(e) => setManagementType(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
             >
               <option value="external">Externally Managed (Official Website Link)</option>
               <option value="intech">InTech-Managed Registration / Booking</option>
@@ -445,7 +461,7 @@ export default function SubmitEventPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Start Date &amp; Time <span className="text-rose-600">*</span>
             </label>
             <input
@@ -453,40 +469,40 @@ export default function SubmitEventPage() {
               required
               value={startAt}
               onChange={(e) => setStartAt(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               End Date &amp; Time
             </label>
             <input
               type="datetime-local"
               value={endAt}
               onChange={(e) => setEndAt(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Application / Registration Deadline
             </label>
             <input
               type="datetime-local"
               value={applicationDeadline}
               onChange={(e) => setApplicationDeadline(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Format</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Format</label>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
             >
               <option value="in_person">In-Person</option>
               <option value="online">Online</option>
@@ -495,7 +511,7 @@ export default function SubmitEventPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Venue / Location {format !== 'online' && <span className="text-rose-600">*</span>}
             </label>
             <input
@@ -503,33 +519,33 @@ export default function SubmitEventPage() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder={format === 'online' ? 'Online' : 'e.g. Landmark Event Center, Lagos'}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">City</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">City</label>
             <input
               type="text"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="e.g. Lagos"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Country</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Country</label>
             <input
               type="text"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Organizer Name <span className="text-rose-600">*</span>
             </label>
             <input
@@ -538,25 +554,25 @@ export default function SubmitEventPage() {
               value={organizerName}
               onChange={(e) => setOrganizerName(e.target.value)}
               placeholder="Organization or Community Name"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Organizer Website or Contact
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Organizer Website
             </label>
             <input
               type="text"
               value={organizerWebsite}
               onChange={(e) => setOrganizerWebsite(e.target.value)}
               placeholder="https://organizer.org"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Official Source URL {managementType === 'external' && <span className="text-rose-600">*</span>}
             </label>
             <input
@@ -564,12 +580,12 @@ export default function SubmitEventPage() {
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
               placeholder="https://official-event.org"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Registration / Application URL
             </label>
             <input
@@ -577,12 +593,12 @@ export default function SubmitEventPage() {
               value={registrationUrl}
               onChange={(e) => setRegistrationUrl(e.target.value)}
               placeholder="https://official-event.org/register"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Pricing</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Pricing</label>
             <div className="flex items-center gap-4 pt-1.5">
               <label className="inline-flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={isFree} onChange={(e) => setIsFree(e.target.checked)} />
@@ -594,21 +610,21 @@ export default function SubmitEventPage() {
           {!isFree && (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Ticket Price</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Ticket Price</label>
                 <input
                   type="number"
                   min="0"
                   value={priceAmount}
                   onChange={(e) => setPriceAmount(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg font-mono"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Currency</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Currency</label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
                 >
                   <option value="NGN">NGN</option>
                   <option value="USD">USD</option>
@@ -619,7 +635,7 @@ export default function SubmitEventPage() {
           )}
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Tags (comma-separated)
             </label>
             <input
@@ -627,12 +643,12 @@ export default function SubmitEventPage() {
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="e.g. Lagos, AI, Python, Students"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Eligibility Requirements
             </label>
             <input
@@ -640,12 +656,12 @@ export default function SubmitEventPage() {
               value={eligibility}
               onChange={(e) => setEligibility(e.target.value)}
               placeholder="e.g. Open to university students and early-career engineers"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Schedule Highlights
             </label>
             <textarea
@@ -653,19 +669,20 @@ export default function SubmitEventPage() {
               value={schedule}
               onChange={(e) => setSchedule(e.target.value)}
               placeholder="Keynotes, workshops, or submission milestones"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
             />
           </div>
         </div>
 
-        {/* Cover & Gallery Image Uploads (Supabase Storage) */}
-        <div className="pt-4 border-t border-slate-200 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-2">
-              Primary Cover Image <span className="text-rose-600">*</span> (JPEG, PNG, or WebP, max 5 MB)
+        {/* Cover & Gallery Image Uploads (Supabase Storage + Editorial Presets) */}
+        <div className="pt-5 border-t border-slate-200 space-y-5">
+          <div className="space-y-3">
+            <label className="block text-xs font-semibold text-slate-700">
+              Primary Cover Image <span className="text-rose-600">*</span> (Upload JPEG/PNG/WebP max 5 MB or choose an editorial cover)
             </label>
+
             {coverImage ? (
-              <div className="relative aspect-[16/9] max-w-md rounded-lg overflow-hidden border border-slate-200">
+              <div className="relative aspect-[16/9] max-w-md rounded-xl overflow-hidden border border-slate-200">
                 <img src={coverImage.previewUrl} alt="Cover preview" className="w-full h-full object-cover" />
                 <button
                   type="button"
@@ -678,15 +695,48 @@ export default function SubmitEventPage() {
               </div>
             ) : (
               <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-blue-500 bg-slate-50">
-                <UploadCloud className="w-6 h-6 text-slate-400 mb-1" />
-                <span className="text-xs font-medium text-slate-700">Click to select cover image</span>
+                <UploadCloud className="w-6 h-6 text-slate-400 mb-1.5" />
+                <span className="text-xs font-semibold text-slate-700">Click to upload custom cover image</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCoverSelect} className="hidden" />
               </label>
             )}
+
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-slate-500">Or select an editorial preset cover:</div>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                {EDITORIAL_COVER_PRESETS.map((preset) => {
+                  const active = coverImage?.image_url === preset.url;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        setCoverImage({
+                          previewUrl: preset.url,
+                          image_url: preset.url,
+                          storage_path: '',
+                          is_primary: true,
+                        })
+                      }
+                      className={`group text-left rounded-lg overflow-hidden border transition-all ${
+                        active ? 'border-blue-600 ring-2 ring-blue-600' : 'border-slate-200 hover:border-slate-400'
+                      }`}
+                    >
+                      <div className="aspect-[16/10] bg-slate-900 overflow-hidden">
+                        <img src={preset.url} alt={preset.label} className="w-full h-full object-cover" />
+                      </div>
+                      <div className="px-2 py-1 text-[11px] font-medium text-slate-700 truncate bg-white">
+                        {preset.label}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-2">
+            <label className="block text-xs font-semibold text-slate-700 mb-2">
               Additional Gallery Images (Optional, up to 5)
             </label>
             <div className="flex flex-wrap gap-3">
@@ -720,9 +770,9 @@ export default function SubmitEventPage() {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-4">
+        <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <span className="text-xs text-slate-500">
-            {uploadProgress || 'Submissions enter pending status until reviewed by an administrator.'}
+            {uploadProgress || 'Submissions enter pending status until approved by an administrator.'}
           </span>
           <button
             type="submit"

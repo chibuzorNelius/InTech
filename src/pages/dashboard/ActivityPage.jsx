@@ -61,17 +61,41 @@ export default function ActivityPage() {
     return endRef && new Date(endRef) < now;
   });
 
+  const verifiedCount = activities.filter(
+    (a) => a.verification_source === 'admin_verified' || a.verification_source === 'intech_booking' || a.verification_source === 'checkin_confirmed'
+  ).length;
+
   return (
     <div className="space-y-8">
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-          My Participation Activity
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Track upcoming pursuits separately from historical attendance. Verified attendance is
-          distinguished from self-reported records.
-        </p>
-      </div>
+      <section className="bg-slate-950 text-white rounded-2xl p-6 sm:p-8 border border-slate-800 space-y-5">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold tracking-wider text-blue-400">
+            Participation Ledger
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            My Participation Activity
+          </h1>
+          <p className="text-sm text-slate-300 max-w-2xl">
+            Track upcoming pursuits separately from historical attendance. Verified attendance is
+            distinguished clearly from self-reported records.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-800">
+          <div>
+            <div className="font-mono tabular-nums text-2xl font-bold text-white">{upcoming.length}</div>
+            <div className="text-xs text-slate-400">Upcoming Pursuits</div>
+          </div>
+          <div>
+            <div className="font-mono tabular-nums text-2xl font-bold text-white">{past.length}</div>
+            <div className="text-xs text-slate-400">Past Events</div>
+          </div>
+          <div>
+            <div className="font-mono tabular-nums text-2xl font-bold text-white">{verifiedCount}</div>
+            <div className="text-xs text-slate-400">Verified Records</div>
+          </div>
+        </div>
+      </section>
 
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
@@ -84,7 +108,7 @@ export default function ActivityPage() {
       ) : (
         <div className="space-y-8">
           <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-slate-900">
+            <h2 className="font-display text-lg font-bold text-slate-900">
               Active &amp; Upcoming Participation ({upcoming.length})
             </h2>
             {upcoming.length > 0 ? (
@@ -92,7 +116,7 @@ export default function ActivityPage() {
                 {upcoming.map((a) => (
                   <div key={a.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <Link to={`/events/${a.events?.id}`} className="font-medium text-sm text-slate-900 hover:text-blue-600">
+                      <Link to={`/events/${a.events?.id}`} className="font-semibold text-sm text-slate-900 hover:text-blue-600">
                         {a.events?.title}
                       </Link>
                       <div className="text-xs text-slate-500 font-mono">
@@ -114,7 +138,7 @@ export default function ActivityPage() {
           </section>
 
           <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h2 className="font-display text-lg font-semibold text-slate-900">
+            <h2 className="font-display text-lg font-bold text-slate-900">
               Past Events &amp; Attendance History ({past.length})
             </h2>
             {past.length > 0 ? (
@@ -122,11 +146,12 @@ export default function ActivityPage() {
                 {past.map((a) => {
                   const verified =
                     a.verification_source === 'admin_verified' ||
+                    a.verification_source === 'intech_booking' ||
                     a.verification_source === 'checkin_confirmed';
                   return (
                     <div key={a.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <Link to={`/events/${a.events?.id}`} className="font-medium text-sm text-slate-900 hover:text-blue-600">
+                        <Link to={`/events/${a.events?.id}`} className="font-semibold text-sm text-slate-900 hover:text-blue-600">
                           {a.events?.title}
                         </Link>
                         <div className="text-xs text-slate-500 font-mono">
@@ -136,16 +161,16 @@ export default function ActivityPage() {
                       <div className="flex items-center gap-3">
                         <StatusLabel status={a.activity_status} />
                         <span className="text-xs text-slate-600 inline-flex items-center gap-1">
-                          {verified && <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />}
-                          <span>{verified ? 'Verified by Organizer/Admin' : 'Self-Reported'}</span>
+                          {verified && <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}
+                          <span>{verified ? 'Verified Record' : 'Self-Reported'}</span>
                         </span>
                         {a.activity_status !== 'attended' && (
                           <button
                             type="button"
                             onClick={() => markSelfAttended(a)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-slate-200 rounded-lg hover:bg-slate-50"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold border border-slate-200 rounded-lg hover:bg-slate-50"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Mark Attended</span>
                           </button>
                         )}
